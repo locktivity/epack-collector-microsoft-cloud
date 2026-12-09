@@ -9,7 +9,7 @@ Use `trust` for aggregate evidence suitable for routine third-party assurance.
 ```yaml
 collectors:
   microsoft-cloud:
-    source: locktivity/epack-collector-microsoft-cloud@^0.1.0
+    source: locktivity/epack-collector-microsoft-cloud@^0.2.0
     config:
       tenant_id: 00000000-0000-0000-0000-000000000000
       client_id: 11111111-1111-1111-1111-111111111111
@@ -18,7 +18,7 @@ collectors:
         - 22222222-2222-2222-2222-222222222222
       level: trust
     secrets:
-      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+      - AZURE_CLIENT_SECRET
 ```
 
 Abbreviated artifacts:
@@ -55,7 +55,7 @@ Use `collect` to share only the normalized artifacts, which profiles read, and l
 ```yaml
 collectors:
   microsoft-cloud:
-    source: locktivity/epack-collector-microsoft-cloud@^0.1.0
+    source: locktivity/epack-collector-microsoft-cloud@^0.2.0
     config:
       tenant_id: 00000000-0000-0000-0000-000000000000
       client_id: 11111111-1111-1111-1111-111111111111
@@ -64,6 +64,9 @@ collectors:
         - 22222222-2222-2222-2222-222222222222
       level: trust
       collect: [cloud-posture, access-posture, idp-posture]
+    secrets:
+      - ACTIONS_ID_TOKEN_REQUEST_URL
+      - ACTIONS_ID_TOKEN_REQUEST_TOKEN
 ```
 
 ## Audit-Level Azure Inventory
@@ -73,7 +76,7 @@ Use `audit` when you need ownership-tag and resource-inventory aggregates for Az
 ```yaml
 collectors:
   microsoft-cloud:
-    source: locktivity/epack-collector-microsoft-cloud@^0.1.0
+    source: locktivity/epack-collector-microsoft-cloud@^0.2.0
     config:
       tenant_id: 00000000-0000-0000-0000-000000000000
       client_id: 11111111-1111-1111-1111-111111111111
@@ -82,7 +85,7 @@ collectors:
         - 22222222-2222-2222-2222-222222222222
       level: audit
     secrets:
-      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+      - AZURE_CLIENT_SECRET
 ```
 
 Abbreviated Azure inventory output:
@@ -120,7 +123,7 @@ Use `internal` for deeper aggregate monitoring of Entra directory activity and s
 ```yaml
 collectors:
   microsoft-cloud:
-    source: locktivity/epack-collector-microsoft-cloud@^0.1.0
+    source: locktivity/epack-collector-microsoft-cloud@^0.2.0
     config:
       tenant_id: 00000000-0000-0000-0000-000000000000
       client_id: 11111111-1111-1111-1111-111111111111
@@ -128,6 +131,9 @@ collectors:
       subscription_ids:
         - 22222222-2222-2222-2222-222222222222
       level: internal
+    secrets:
+      - ACTIONS_ID_TOKEN_REQUEST_URL
+      - ACTIONS_ID_TOKEN_REQUEST_TOKEN
 ```
 
 Abbreviated sign-in monitoring output:

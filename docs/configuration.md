@@ -147,7 +147,7 @@ Client secret mode:
 ```yaml
 collectors:
   microsoft-cloud:
-    source: locktivity/epack-collector-microsoft-cloud@^0.1.0
+    source: locktivity/epack-collector-microsoft-cloud@^0.2.0
     config:
       tenant_id: 00000000-0000-0000-0000-000000000000
       client_id: 11111111-1111-1111-1111-111111111111
@@ -156,7 +156,7 @@ collectors:
         - 22222222-2222-2222-2222-222222222222
       level: trust
     secrets:
-      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+      - AZURE_CLIENT_SECRET
 ```
 
 GitHub Actions OIDC mode:
@@ -164,7 +164,7 @@ GitHub Actions OIDC mode:
 ```yaml
 collectors:
   microsoft-cloud:
-    source: locktivity/epack-collector-microsoft-cloud@^0.1.0
+    source: locktivity/epack-collector-microsoft-cloud@^0.2.0
     config:
       tenant_id: 00000000-0000-0000-0000-000000000000
       client_id: 11111111-1111-1111-1111-111111111111
@@ -172,7 +172,26 @@ collectors:
       subscription_ids:
         - 22222222-2222-2222-2222-222222222222
       level: audit
+    secrets:
+      - ACTIONS_ID_TOKEN_REQUEST_URL
+      - ACTIONS_ID_TOKEN_REQUEST_TOKEN
 ```
+
+`secrets` lists the names of the variables epack passes to the collector, never
+their values. In GitHub Actions, set `AZURE_CLIENT_SECRET` in the `env` of the
+step that runs `epack collect`, from a repository secret:
+
+```yaml
+      - name: Collect evidence
+        run: epack collect --frozen
+        env:
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+```
+
+In GitHub Actions OIDC mode there is no secret to store. The runner sets
+`ACTIONS_ID_TOKEN_REQUEST_URL` and `ACTIONS_ID_TOKEN_REQUEST_TOKEN` when the
+workflow has the `id-token: write` permission, and listing them under `secrets`
+lets epack pass them to the collector.
 
 ## Config Reference
 
