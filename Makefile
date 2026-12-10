@@ -1,4 +1,4 @@
-.PHONY: build build-all check test test-e2e checks lint govulncheck trace-map-check surface clean conformance record trace-map sdk-test sdk-run
+.PHONY: build build-all check test test-e2e checks lint-secret-leak lint govulncheck trace-map-check surface clean conformance record trace-map sdk-test sdk-run
 
 BINARY_NAME := epack-collector-microsoft-cloud
 MAIN := ./cmd/epack-collector-microsoft-cloud
@@ -43,10 +43,12 @@ test-e2e:
 	go test -tags=e2e -v ./internal/collector/...
 
 # The repository's own checks, which CI runs after lint as checks: in
-# .github/workflows/ci.yaml lists them. The secret leak check reads the
-# built binary.
-checks: build
+# .github/workflows/ci.yaml lists them.
+checks: lint-secret-leak
 	./scripts/check-no-beta-urls.sh
+
+# The secret leak check reads the built binary.
+lint-secret-leak: build
 	./scripts/check-secret-leak.sh ./$(BINARY_NAME)
 
 # The golangci-lint version collector-ci.yaml defaults to, built by go run
