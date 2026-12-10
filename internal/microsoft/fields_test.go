@@ -48,6 +48,7 @@ func TestListsRejectItemsTheyCannotRead(t *testing.T) {
 		return `{"value": [{"id": "p1", "state": "enabled", "conditions": ` + conditions + `, "grantControls": ` + grant + `}]}`
 	}
 	allApps := `"applications": {"includeApplications": ["All"]}`
+	allUsers := `{"includeUsers": ["All"], "excludeUsers": [], "includeGroups": [], "excludeGroups": [], "includeRoles": [], "excludeRoles": []}`
 	sp := func(credentials string) string {
 		return `{"value": [{"id": "sp1", "appId": "a1", "accountEnabled": true, "appRoleAssignmentRequired": false, ` + credentials + `}]}`
 	}
@@ -91,6 +92,10 @@ func TestListsRejectItemsTheyCannotRead(t *testing.T) {
 			_, err := graph(policy(`{`+allApps+`, "users": {"includeGroups": ["g1"]}}`, `{"builtInControls": ["mfa"]}`)).ConditionalAccessPolicies(ctx)
 			return err
 		}},
+		"a policy with no excludeUsers": {read: func() error {
+			_, err := graph(policy(`{`+allApps+`, "users": {"includeUsers": ["All"], "includeGroups": [], "excludeGroups": [], "includeRoles": [], "excludeRoles": []}}`, `{"builtInControls": ["mfa"]}`)).ConditionalAccessPolicies(ctx)
+			return err
+		}},
 		"a policy with neither users nor clientApplications": {read: func() error {
 			_, err := graph(policy(`{`+allApps+`}`, `{"builtInControls": ["mfa"]}`)).ConditionalAccessPolicies(ctx)
 			return err
@@ -100,11 +105,11 @@ func TestListsRejectItemsTheyCannotRead(t *testing.T) {
 			return err
 		}},
 		"grant controls with no builtInControls": {read: func() error {
-			_, err := graph(policy(`{`+allApps+`, "users": {"includeUsers": ["All"]}}`, `{"operator": "OR"}`)).ConditionalAccessPolicies(ctx)
+			_, err := graph(policy(`{`+allApps+`, "users": `+allUsers+`}`, `{"operator": "OR"}`)).ConditionalAccessPolicies(ctx)
 			return err
 		}},
 		"a policy with session controls alone": {valid: true, read: func() error {
-			_, err := graph(policy(`{`+allApps+`, "users": {"includeUsers": ["All"]}}`, `null`)).ConditionalAccessPolicies(ctx)
+			_, err := graph(policy(`{`+allApps+`, "users": `+allUsers+`}`, `null`)).ConditionalAccessPolicies(ctx)
 			return err
 		}},
 		"a role permission with no actions": {read: func() error {

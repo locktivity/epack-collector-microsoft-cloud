@@ -162,7 +162,6 @@ func TestCollectorKit(t *testing.T) {
 		Config:      kitConfig(),
 		Secrets:     kitSecrets(),
 		Clock:       goldenTime,
-		FieldFaults: true,
 		Populations: kitPopulations,
 		Omissions:   kitOmissions,
 		Scenarios: []collectortest.Scenario{
@@ -453,13 +452,23 @@ func TestCollectorKit(t *testing.T) {
 				Expect:    map[string]map[string]any{entraPath: {"/secure_score/identity_pct": nil}},
 			},
 		},
-		Ignore: map[string][]string{
-			entraPath: {"/diagnostics"},
-			azurePath: {"/diagnostics"},
-		},
-		Operations:  kitOperations,
-		Insensitive: []string{"login.token.create"},
+		Operations: kitOperations,
+		Waivers:    kitWaivers(),
 	})
+}
+
+// kitWaiverExpires is when the suites' waivers lapse and are read again.
+const kitWaiverExpires = "2027-12-09"
+
+// kitWaivers soften the checks both suites share.
+func kitWaivers() []collectortest.Waiver {
+	diagnostics := "Readers parse the diagnostics, and a fault adds one by design, so the value comparison leaves them out."
+	return []collectortest.Waiver{
+		{Check: collectortest.WaiveIgnore, Subject: entraPath + " /diagnostics", Reason: diagnostics, Expires: kitWaiverExpires},
+		{Check: collectortest.WaiveIgnore, Subject: azurePath + " /diagnostics", Reason: diagnostics, Expires: kitWaiverExpires},
+		{Check: collectortest.WaiveRecording, Subject: "microsoft-cloud", Reason: "The sandbox recording replays in the simulator's contract test alone. Its sign-in answers can't be replayed through the kit: the recorder scrubs the access token to a value that is not a JWT, which the collector requires, and the token request URL it keeps matches the kit's own.", Expires: kitWaiverExpires},
+		{Check: collectortest.WaiveInsensitive, Subject: "login.token.create", Reason: "This call is the sign-in. Its answer decides only whether the run starts and which token later calls send, so no value in the artifacts changes with it.", Expires: kitWaiverExpires},
+	}
 }
 
 func TestDefenderAssessmentsFailureLeavesAVendorErrorGap(t *testing.T) {

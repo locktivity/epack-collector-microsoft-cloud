@@ -1,0 +1,17 @@
+{
+  "trust": {
+    "question": "Do they pass?",
+    "summary": "Entra tenant domain, MFA registration coverage, Conditional Access posture, security defaults, privileged role counts, app credential hygiene, and identity secure score, plus Azure RBAC, Defender, Policy, storage, key vault, SQL, compute, backup, network, and logging posture. No tenant or subscription IDs, usernames, emails, app names, or resource names.",
+    "access": ["Organization.Read.All", "User.Read.All", "AuditLog.Read.All", "Policy.Read.All", "RoleManagement.Read.Directory", "RoleEligibilitySchedule.Read.Directory", "Application.Read.All", "SecurityEvents.Read.All", "Reader"]
+  },
+  "audit": {
+    "question": "Where is the gap?",
+    "summary": "Adds the tenant and subscription IDs, the counts behind each percentage, Azure resource inventory aggregates, and ownership tag coverage.",
+    "access": []
+  },
+  "internal": {
+    "question": "Who or what specifically?",
+    "summary": "Adds aggregate Entra directory activity and sign-in monitoring counts for the last 7 days. No raw audit events, sign-in rows, usernames, or IP addresses.",
+    "access": []
+  }
+}

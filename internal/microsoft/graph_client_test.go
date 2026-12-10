@@ -113,7 +113,7 @@ func TestGraphClientPolicyRoutes(t *testing.T) {
 						"state": "enabled",
 						"conditions": map[string]any{
 							"applications": map[string]any{"includeApplications": []string{"All"}},
-							"users":        map[string]any{"includeUsers": []string{"All"}},
+							"users":        map[string]any{"includeUsers": []string{"All"}, "excludeUsers": []string{}, "includeGroups": []string{}, "excludeGroups": []string{}, "includeRoles": []string{}, "excludeRoles": []string{}},
 						},
 						"grantControls": map[string]any{
 							"builtInControls": []string{"mfa"},
