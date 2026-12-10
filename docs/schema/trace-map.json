@@ -21835,7 +21835,7 @@
         "graph.users.sign_in_activity.list",
         "login.token.create"
       ],
-      "scenarios": 19,
+      "scenarios": 15,
       "recordings": 0,
       "waivers": [
         {

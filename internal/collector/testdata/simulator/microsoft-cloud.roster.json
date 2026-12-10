@@ -67,7 +67,7 @@
       ]
     },
     "creator": {
-      "case": "The tenant's creator, a personal Microsoft account kept for the sandboxes. Signing it up for Azure pay-as-you-go made the directory and the subscription (checklist step 1), and Entra lists it as a member whose user name has the #EXT# form. Global Administrator, Owner of the subscription, and holder of the one Entra ID P2 license. It registers Microsoft Authenticator in the tenant (checklist step 3), but whether Microsoft's registration report lists a personal account, and as registered, is settled by the first live run. Signs in only when someone applies or checks the sandbox, so it is active or inactive depending on when that last happened.",
+      "case": "The tenant's creator, a personal Microsoft account kept for the sandboxes. Signing it up for Azure pay-as-you-go made the directory and the subscription (checklist step 1), and Entra lists it as a member whose user name has the #EXT# form. Global Administrator, Owner of the subscription, and holder of the one Entra ID P2 license. It registers Microsoft Authenticator in the tenant (checklist step 3), and Microsoft's registration report lists it as registered. Signs in only when someone applies or checks the sandbox, so it is active or inactive depending on when that last happened.",
       "cloud_roles": [
         "Owner"
       ],
@@ -506,7 +506,6 @@
       "signed_in"
     ],
     "creator": [
-      "mfa",
       "signed_in"
     ]
   },

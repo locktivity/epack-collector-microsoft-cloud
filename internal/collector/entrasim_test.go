@@ -13,6 +13,7 @@ import (
 
 	"github.com/locktivity/epack/componentsdk/collectortest"
 	"github.com/locktivity/epack/componentsdk/collectortest/roster"
+	"github.com/locktivity/epack/componentsdk/collectortest/simulate"
 )
 
 // entraSim answers the calls the collector makes for a tenant a roster
@@ -335,9 +336,15 @@ func (s *entraSim) registrationDetails() []collectortest.Response {
 		if a.SignsInThrough != "" {
 			class = roster.MFANone
 		}
-		preferred := "none"
+		preferred, system := "none", []string{}
 		if class != roster.MFANone {
 			preferred = "push"
+			for _, m := range methods {
+				if p, ok := simPreferredMethods[m]; ok {
+					preferred, system = p.user, []string{p.system}
+					break
+				}
+			}
 		}
 		items = append(items, map[string]any{
 			"id":                    simID("user", a.Key),
@@ -353,13 +360,22 @@ func (s *entraSim) registrationDetails() []collectortest.Response {
 			"isPasswordlessCapable": slices.ContainsFunc(methods, func(m string) bool { return slices.Contains(simPasswordlessMethods, m) }),
 			"methodsRegistered":     methods,
 			"isSystemPreferredAuthenticationMethodEnabled":  true,
-			"systemPreferredAuthenticationMethods":          []string{},
+			"systemPreferredAuthenticationMethods":          system,
 			"userPreferredMethodForSecondaryAuthentication": preferred,
 			"lastUpdatedDateTime":                           s.now.Add(-20 * time.Hour).UTC().Format(time.RFC3339Nano),
 		})
 	}
 	return s.list(kitGraphBase+"/reports/authenticationMethods/userRegistrationDetails", "reports/authenticationMethods/userRegistrationDetails",
 		access(simReportDenied, &simNonPremium, []string{"AuditLog.Read.All"}), items, simRegistrationPage)
+}
+
+// simPreferredMethods gives, for a registered method, the registration
+// report's userPreferredMethodForSecondaryAuthentication and
+// systemPreferredAuthenticationMethods for a user whose first method it is.
+var simPreferredMethods = map[string]struct{ user, system string }{
+	"microsoftAuthenticatorPush": {"push", "Push"},
+	"softwareOneTimePasscode":    {"oath", "SoftwareOTP"},
+	"mobilePhone":                {"sms", "Sms"},
 }
 
 // simPasswordlessMethods are the methods that make a user passwordless
@@ -592,16 +608,7 @@ func (s *entraSim) roleAssignments() []collectortest.Response {
 	for _, a := range s.r.Accounts {
 		id := simID("user", a.Key)
 		for _, role := range a.Roles {
-			principal := map[string]any{
-				"@odata.type": "#microsoft.graph.user", "id": id, "deletedDateTime": nil, "displayName": a.Key,
-				"userPrincipalName": s.upn(a), "businessPhones": []string{}, "givenName": nil, "surname": nil,
-				"jobTitle": nil, "mail": nil, "mobilePhone": nil, "officeLocation": nil, "preferredLanguage": nil,
-			}
-			if a.Kind == "creator" {
-				principal["givenName"], principal["surname"], principal["preferredLanguage"] = "Sandbox", "Creator", "en"
-				principal["businessPhones"] = []string{"555-0100"}
-			}
-			assign(id, role, principal)
+			assign(id, role, s.principalUser(a))
 		}
 	}
 	for _, g := range s.r.Groups {
@@ -615,6 +622,65 @@ func (s *entraSim) roleAssignments() []collectortest.Response {
 	}
 	return s.list(kitGraphBase+"/roleManagement/directory/roleAssignments?$expand=principal&$top=999", "roleManagement/directory/roleAssignments(principal())",
 		access(simDirectoryDenied, nil, []string{"RoleManagement.Read.Directory", "Directory.Read.All"}), items, simUsersPage)
+}
+
+// principalUser renders an account as Graph expands a role assignment's
+// principal: every property of the user, most of them null or empty for a
+// cloud-only account. Users Terraform makes show in the address list and
+// carry empty organization data; the creator, a personal account, has a
+// profile and signs in through its Microsoft account.
+func (s *entraSim) principalUser(a roster.Account) map[string]any {
+	upn := s.upn(a)
+	created := s.now.AddDate(0, 0, -30).UTC().Format(time.RFC3339)
+	extensions := map[string]any{}
+	for i := 1; i <= 15; i++ {
+		extensions[fmt.Sprintf("extensionAttribute%d", i)] = nil
+	}
+	licenses, plans := []any{}, []any{}
+	var license string
+	simulate.Extra(a.Extra, "license", &license)
+	if license != "" {
+		licenses = append(licenses, map[string]any{"disabledPlans": []string{}, "skuId": simID("sku", license)})
+		plans = append(plans, map[string]any{"assignedDateTime": created, "capabilityStatus": "Enabled", "service": "AADPremiumService", "servicePlanId": simID("plan", license)})
+	}
+	user := map[string]any{
+		"@odata.type": "#microsoft.graph.user", "id": simID("user", a.Key), "deletedDateTime": nil, "accountEnabled": a.Enabled,
+		"displayName": a.Key, "userPrincipalName": upn, "mailNickname": strings.SplitN(upn, "@", 2)[0], "userType": s.userType(a),
+		"createdDateTime": created, "refreshTokensValidFromDateTime": created, "signInSessionsValidFromDateTime": created,
+		"securityIdentifier": "S-1-12-1-" + strings.ReplaceAll(simID("sid", a.Key)[:23], "-", ""),
+		"identities":         []any{map[string]any{"signInType": "userPrincipalName", "issuer": s.domain, "issuerAssignedId": upn}},
+		"authorizationInfo":  map[string]any{"certificateUserIds": []string{}}, "onPremisesExtensionAttributes": extensions,
+		"assignedLicenses": licenses, "assignedPlans": plans, "isLicenseReconciliationNeeded": false,
+		"businessPhones": []string{}, "otherMails": []string{}, "proxyAddresses": []string{}, "imAddresses": []string{},
+		"onPremisesProvisioningErrors": []any{}, "provisionedPlans": []any{}, "serviceProvisioningErrors": []any{},
+	}
+	for _, key := range []string{"ageGroup", "city", "companyName", "consentProvidedForMinor", "country", "creationType", "department",
+		"employeeId", "employeeHireDate", "employeeLeaveDateTime", "employeeType", "externalUserState", "externalUserStateChangeDateTime",
+		"faxNumber", "givenName", "jobTitle", "legalAgeGroupClassification", "mail", "mobilePhone", "onPremisesDistinguishedName",
+		"onPremisesDomainName", "onPremisesImmutableId", "onPremisesLastSyncDateTime", "onPremisesSecurityIdentifier",
+		"onPremisesSamAccountName", "onPremisesSyncEnabled", "onPremisesUserPrincipalName", "passwordPolicies", "officeLocation",
+		"postalCode", "preferredDataLocation", "preferredLanguage", "isResourceAccount", "showInAddressList", "state", "streetAddress",
+		"surname", "usageLocation", "externalUserConvertedOn", "identityParentId", "agentIdentityBlueprintId", "employeeOrgData",
+		"passwordProfile"} {
+		user[key] = nil
+	}
+	var usageLocation string
+	simulate.Extra(a.Extra, "usage_location", &usageLocation)
+	if usageLocation != "" {
+		user["usageLocation"] = usageLocation
+	}
+	switch a.Kind {
+	case "creator":
+		user["givenName"], user["surname"], user["preferredLanguage"] = "Sandbox", "Creator", "en"
+		user["businessPhones"], user["otherMails"] = []string{"555-0100"}, []string{"creator@example.com"}
+		user["streetAddress"], user["city"], user["state"], user["postalCode"] = "1 Example Street", "Example City", "ca", "00000"
+		user["identities"] = append([]any{map[string]any{"signInType": "federated", "issuer": "MicrosoftAccount", "issuerAssignedId": nil}}, user["identities"].([]any)...)
+	case "existing":
+	default:
+		user["showInAddressList"] = true
+		user["employeeOrgData"] = map[string]any{"costCenter": nil, "division": nil}
+	}
+	return user
 }
 
 // roleDefinitions lists the directory roles the roster names, as Graph v1.0
