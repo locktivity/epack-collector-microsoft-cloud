@@ -19,6 +19,7 @@ func Spec(version, commit string) componentsdk.CollectorSpec {
 		Schemas:     schema.Schemas(entraSchema, azureSchema),
 		Methods:     schema.Methods(),
 		TraceMap:    schema.TraceMap,
+		Levels:      schema.Levels,
 		Writes:      []string{entraSchema, idpPostureSchema, azureSchema, cloudPostureSchema, accessPostureSchema},
 	}
 }

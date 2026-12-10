@@ -99,8 +99,10 @@ func (p ConditionalAccessPolicy) problem() string {
 	if p.Conditions.Users == nil && p.Conditions.ClientApplications == nil {
 		return "has neither users nor clientApplications in its conditions"
 	}
-	if p.Conditions.Users != nil && p.Conditions.Users.IncludeUsers == nil {
-		return "has no includeUsers in its conditions"
+	if p.Conditions.Users != nil {
+		if missing := p.Conditions.Users.missingList(); missing != "" {
+			return "has no " + missing + " in its conditions"
+		}
 	}
 	if p.GrantControls != nil && p.GrantControls.BuiltInControls == nil {
 		return "has grantControls with no builtInControls"
@@ -224,6 +226,26 @@ type ConditionalAccessUsers struct {
 	ExcludeGroups []string `json:"excludeGroups"`
 	IncludeRoles  []string `json:"includeRoles"`
 	ExcludeRoles  []string `json:"excludeRoles"`
+}
+
+// missingList names the first of the six lists Graph sends on every users
+// condition, empty when it names no one, that the condition lacks. A list left
+// out would read as no one included or excluded, which would make the policy
+// look to apply more widely than it does.
+func (u ConditionalAccessUsers) missingList() string {
+	for _, list := range []struct {
+		name string
+		ids  []string
+	}{
+		{"includeUsers", u.IncludeUsers}, {"excludeUsers", u.ExcludeUsers},
+		{"includeGroups", u.IncludeGroups}, {"excludeGroups", u.ExcludeGroups},
+		{"includeRoles", u.IncludeRoles}, {"excludeRoles", u.ExcludeRoles},
+	} {
+		if list.ids == nil {
+			return list.name
+		}
+	}
+	return ""
 }
 
 // ConditionalAccessGrantControls are the controls a policy grants access

@@ -4540,11 +4540,11 @@
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:30"
+            "line": "internal/collector/handler.go:31"
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:35"
+            "line": "internal/collector/handler.go:36"
           },
           {
             "role": "condition",
@@ -4580,11 +4580,11 @@
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:30"
+            "line": "internal/collector/handler.go:31"
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:35"
+            "line": "internal/collector/handler.go:36"
           },
           {
             "role": "condition",
@@ -9064,11 +9064,11 @@
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:30"
+            "line": "internal/collector/handler.go:31"
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:35"
+            "line": "internal/collector/handler.go:36"
           },
           {
             "role": "condition",
@@ -9231,11 +9231,11 @@
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:30"
+            "line": "internal/collector/handler.go:31"
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:35"
+            "line": "internal/collector/handler.go:36"
           },
           {
             "role": "condition",
@@ -9495,11 +9495,11 @@
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:30"
+            "line": "internal/collector/handler.go:31"
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:35"
+            "line": "internal/collector/handler.go:36"
           },
           {
             "role": "condition",
@@ -9678,7 +9678,7 @@
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:35"
+            "line": "internal/collector/handler.go:36"
           },
           {
             "role": "condition",
@@ -9851,7 +9851,7 @@
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:35"
+            "line": "internal/collector/handler.go:36"
           },
           {
             "role": "condition",
@@ -10021,7 +10021,7 @@
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:35"
+            "line": "internal/collector/handler.go:36"
           },
           {
             "role": "condition",
@@ -10276,11 +10276,11 @@
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:30"
+            "line": "internal/collector/handler.go:31"
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:35"
+            "line": "internal/collector/handler.go:36"
           },
           {
             "role": "condition",
@@ -10900,11 +10900,11 @@
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:30"
+            "line": "internal/collector/handler.go:31"
           },
           {
             "role": "input",
-            "line": "internal/collector/handler.go:35"
+            "line": "internal/collector/handler.go:36"
           },
           {
             "role": "condition",
@@ -21350,8 +21350,8 @@
     "internal/collector/gaps.go:101": "\t\tl.rec.NotCollectedCode(at, why.code, why.detail)",
     "internal/collector/gaps.go:103": "\t\tl.rec.Partial(at, unmeasured, why.err)",
     "internal/collector/gaps.go:105": "\t\tl.rec.NotCollected(at, why.err)",
-    "internal/collector/handler.go:30": "\tcfg := ctx.Config()",
-    "internal/collector/handler.go:35": "\t\tSubscriptionIDs:    getStringSlice(cfg, \"subscription_ids\"),",
+    "internal/collector/handler.go:31": "\tcfg := ctx.Config()",
+    "internal/collector/handler.go:36": "\t\tSubscriptionIDs:    getStringSlice(cfg, \"subscription_ids\"),",
     "internal/collector/math.go:5": "func PercentInt(numerator, denominator int) *int {",
     "internal/collector/math.go:6": "\tif denominator \u003c= 0 {",
     "internal/collector/math.go:7": "\t\treturn nil",
@@ -21727,5 +21727,153 @@
     "internal/microsoft/types.go:49": "\t}",
     "internal/microsoft/types.go:50": "\treturn \"\"",
     "internal/microsoft/types.go:51": "}"
-  }
+  },
+  "suites": [
+    {
+      "name": "microsoft-cloud",
+      "operations": [
+        "arm.backup.jobs.list",
+        "arm.backup.policies.list",
+        "arm.backup.protected_items.list",
+        "arm.backup.vaults.get",
+        "arm.backup.vaults.list",
+        "arm.compute.virtual_machines.list",
+        "arm.defender.assessments.list",
+        "arm.defender.secure_score.get",
+        "arm.keyvault.vaults.list",
+        "arm.monitor.diagnostic_settings.list",
+        "arm.monitor.subscription_diagnostic_settings.list",
+        "arm.network.public_ip_addresses.list",
+        "arm.network.security_groups.list",
+        "arm.policy.assignments.list",
+        "arm.policy.states.summarize",
+        "arm.resources.list",
+        "arm.role_assignments.list",
+        "arm.sql.databases.list",
+        "arm.sql.servers.list",
+        "arm.sql.transparent_data_encryption.get",
+        "arm.storage.accounts.list",
+        "arm.subscriptions.get",
+        "github.id_token.get",
+        "graph.applications.list",
+        "graph.conditional_access.policies.list",
+        "graph.directory_audits.list",
+        "graph.organization.get",
+        "graph.role_assignments.list",
+        "graph.role_definitions.list",
+        "graph.role_eligibility_schedules.list",
+        "graph.secure_scores.list",
+        "graph.security_defaults.get",
+        "graph.service_principals.list",
+        "graph.sign_ins.list",
+        "graph.user_registration_details.list",
+        "graph.users.list",
+        "graph.users.sign_in_activity.list",
+        "login.token.create"
+      ],
+      "scenarios": 19,
+      "recordings": 0,
+      "waivers": [
+        {
+          "check": "ignore",
+          "subject": "artifacts/microsoft-cloud.azure.json /diagnostics",
+          "reason": "Readers parse the diagnostics, and a fault adds one by design, so the value comparison leaves them out.",
+          "expires": "2027-12-09"
+        },
+        {
+          "check": "ignore",
+          "subject": "artifacts/microsoft-cloud.entra.json /diagnostics",
+          "reason": "Readers parse the diagnostics, and a fault adds one by design, so the value comparison leaves them out.",
+          "expires": "2027-12-09"
+        },
+        {
+          "check": "insensitive",
+          "subject": "login.token.create",
+          "reason": "This call is the sign-in. Its answer decides only whether the run starts and which token later calls send, so no value in the artifacts changes with it.",
+          "expires": "2027-12-09"
+        },
+        {
+          "check": "recording",
+          "subject": "microsoft-cloud",
+          "reason": "The sandbox recording replays in the simulator's contract test alone. Its sign-in answers can't be replayed through the kit: the recorder scrubs the access token to a value that is not a JWT, which the collector requires, and the token request URL it keeps matches the kit's own.",
+          "expires": "2027-12-09"
+        }
+      ]
+    },
+    {
+      "name": "microsoft-cloud-simulated",
+      "operations": [
+        "arm.backup.vaults.list",
+        "arm.compute.virtual_machines.list",
+        "arm.defender.assessments.list",
+        "arm.defender.secure_score.get",
+        "arm.keyvault.vaults.list",
+        "arm.monitor.diagnostic_settings.list",
+        "arm.monitor.subscription_diagnostic_settings.list",
+        "arm.network.public_ip_addresses.list",
+        "arm.network.security_groups.list",
+        "arm.policy.assignments.list",
+        "arm.resources.list",
+        "arm.role_assignments.list",
+        "arm.sql.servers.list",
+        "arm.storage.accounts.list",
+        "arm.subscriptions.get",
+        "github.id_token.get",
+        "graph.applications.list",
+        "graph.conditional_access.policies.list",
+        "graph.directory_audits.list",
+        "graph.organization.get",
+        "graph.role_assignments.list",
+        "graph.role_definitions.list",
+        "graph.role_eligibility_schedules.list",
+        "graph.secure_scores.list",
+        "graph.security_defaults.get",
+        "graph.service_principals.list",
+        "graph.sign_ins.list",
+        "graph.user_registration_details.list",
+        "graph.users.list",
+        "graph.users.sign_in_activity.list",
+        "login.token.create"
+      ],
+      "scenarios": 19,
+      "recordings": 0,
+      "waivers": [
+        {
+          "check": "capped",
+          "subject": "graph.secure_scores.list",
+          "reason": "The first page of secure scores holds the newest, and identity_pct is that score alone, so the pages after it are older days whose absence leaves nothing out and needs no partial gap.",
+          "expires": "2027-12-09"
+        },
+        {
+          "check": "ignore",
+          "subject": "artifacts/microsoft-cloud.azure.json /diagnostics",
+          "reason": "Readers parse the diagnostics, and a fault adds one by design, so the value comparison leaves them out.",
+          "expires": "2027-12-09"
+        },
+        {
+          "check": "ignore",
+          "subject": "artifacts/microsoft-cloud.entra.json /diagnostics",
+          "reason": "Readers parse the diagnostics, and a fault adds one by design, so the value comparison leaves them out.",
+          "expires": "2027-12-09"
+        },
+        {
+          "check": "insensitive",
+          "subject": "login.token.create",
+          "reason": "This call is the sign-in. Its answer decides only whether the run starts and which token later calls send, so no value in the artifacts changes with it.",
+          "expires": "2027-12-09"
+        },
+        {
+          "check": "recording",
+          "subject": "microsoft-cloud",
+          "reason": "The sandbox recording replays in the simulator's contract test alone. Its sign-in answers can't be replayed through the kit: the recorder scrubs the access token to a value that is not a JWT, which the collector requires, and the token request URL it keeps matches the kit's own.",
+          "expires": "2027-12-09"
+        },
+        {
+          "check": "tracemap",
+          "reason": "The committed trace map is generated from the kit suite's tenant, and an empty subscription and sign-in log show dependencies it lacks.",
+          "expires": "2027-12-09"
+        }
+      ]
+    }
+  ]
 }

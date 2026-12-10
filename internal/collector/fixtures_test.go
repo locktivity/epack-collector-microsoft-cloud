@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"time"
 
@@ -315,7 +316,7 @@ func kitGraphResponses(graph *fakeGraph) []collectortest.Response {
 	return append(responses, []collectortest.Response{
 		{URL: kitGraphBase + "/reports/authenticationMethods/userRegistrationDetails", Body: graphPage(graph.registrations, "")},
 		{URL: kitGraphBase + "/users?$select=id,accountEnabled,userType,signInActivity&$top=999", Body: graphPage(graph.signInUsers, "")},
-		{URL: kitGraphBase + "/identity/conditionalAccess/policies", Body: graphPage(graph.policies, "")},
+		{URL: kitGraphBase + "/identity/conditionalAccess/policies", Body: graphPage(graphPolicies(graph.policies), "")},
 		{URL: kitGraphBase + "/policies/identitySecurityDefaultsEnforcementPolicy", Body: kitJSON(graph.securityDefaults)},
 		{URL: kitGraphBase + "/roleManagement/directory/roleAssignments?$expand=principal&$top=999", Body: graphPage(graph.roleAssignments, "")},
 		{URL: kitRoleDefinitionsURL(true), Body: graphPage(roleDefinitionsClassed(graph.roleDefinitions, true), "")},
@@ -491,4 +492,25 @@ func kitJWT(claims map[string]any) string {
 	header := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"none","typ":"JWT"}`))
 	payload := base64.RawURLEncoding.EncodeToString([]byte(kitJSON(claims)))
 	return header + "." + payload + "." + base64.RawURLEncoding.EncodeToString([]byte("collectortest-signature"))
+}
+
+// graphPolicies are policies as Graph sends them: a users condition holds all
+// six of its lists, empty for each that names no one. The fixtures leave out
+// the lists they don't use.
+func graphPolicies(policies []microsoft.ConditionalAccessPolicy) []microsoft.ConditionalAccessPolicy {
+	out := slices.Clone(policies)
+	for i := range out {
+		u := out[i].Conditions.Users
+		if u == nil {
+			continue
+		}
+		filled := *u
+		for _, list := range []*[]string{&filled.IncludeUsers, &filled.ExcludeUsers, &filled.IncludeGroups, &filled.ExcludeGroups, &filled.IncludeRoles, &filled.ExcludeRoles} {
+			if *list == nil {
+				*list = []string{}
+			}
+		}
+		out[i].Conditions.Users = &filled
+	}
+	return out
 }

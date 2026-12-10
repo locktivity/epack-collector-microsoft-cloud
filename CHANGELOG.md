@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v0.2.12
+
+- The collector is built on epack v0.14.1 and Go 1.27.4. The test suites declare each check they turn off or soften as a waiver with a reason and an expiry date, and `make check` runs what CI runs.
+- A Conditional Access policy whose users condition lacks any of its six lists of users, groups and roles to include or exclude fails the policy read with `invalid_response`, as one with no `includeUsers` already did. Graph sends each list on every policy, empty when it names no one, and a missing list would read as no one excluded.
+- The Secure Score field links to the Microsoft Secure Score documentation. The value is the tenant-wide Microsoft Secure Score, and the link pointed at Identity Secure Score.
+- Each release attaches `epack-collector-microsoft-cloud.manifest.json`, which the binary prints with `--describe`: every field the collector can write, with its label, summary, kind, topic and level, the vendor page that explains it where one does, and for each level the question it answers and the access it needs, from `docs/schema/levels.json`. The schema now gives every number and true-or-false value a kind and a topic, and most other fields too, with `context` for identifiers, timestamps and notes on the collection that no reviewer judges.
+
 ## v0.2.11
 
 - The Not Collected section of `docs/overview.md` is rendered from `docs/surface.yaml`, which gives a verdict to every read operation of Microsoft Graph's description and of the Azure resource provider descriptions the collector's calls use, so the list comes from Microsoft's descriptions rather than from memory. A new `docs/coverage.md` lists what the collector reads, by area, and every operation it leaves out with the reason.

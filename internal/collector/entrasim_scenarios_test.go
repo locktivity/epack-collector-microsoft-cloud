@@ -514,32 +514,75 @@ func TestSimulatedTenantsKit(t *testing.T) {
 		})
 	}
 	collectortest.Run(t, collectortest.Suite{
-		Spec:      Spec("test", "collectortest"),
-		Run:       Run,
-		Name:      "microsoft-cloud-simulated",
-		Config:    kitConfig(),
-		Secrets:   kitSecrets(),
-		Clock:     goldenTime,
-		Scenarios: scenarios,
-		Required:  []string{"github.id_token.get", "login.token.create", "graph.organization.get"},
-		Ignore: map[string][]string{
-			entraPath: {"/diagnostics"},
-			azurePath: {"/diagnostics"},
-		},
+		Spec:        Spec("test", "collectortest"),
+		Run:         Run,
+		Name:        "microsoft-cloud-simulated",
+		Config:      kitConfig(),
+		Secrets:     kitSecrets(),
+		Clock:       goldenTime,
+		Scenarios:   scenarios,
+		Required:    []string{"github.id_token.get", "login.token.create", "graph.organization.get"},
+		Operations:  simOperations(),
+		Populations: simPopulations(),
+		Omissions:   simOmissions(),
 		Semantics: []collectortest.Semantic{
 			{Operation: "arm.subscriptions.get", Fault: "404", Meaning: "the subscription does not exist or the app cannot see it"},
 			{Operation: "arm.defender.secure_score.get", Fault: "404", Meaning: "Defender for Cloud has no secure score for the subscription"},
 			{Operation: "graph.secure_scores.list", Fault: "404", Meaning: "the tenant has no identity secure score"},
 		},
-		// The Azure side is an empty subscription, which never reaches the
-		// calls made per resource. The committed trace map is generated from
-		// the fixtures' tenant, and an empty subscription and sign-in log show
-		// dependencies it lacks.
-		SkipChecks:  []string{"coverage", "tracemap"},
-		Insensitive: []string{"login.token.create"},
-		// The first page of secure scores holds the newest, and identity_pct
-		// is that score alone, so the pages after it are older days whose
-		// absence leaves nothing out and needs no partial gap.
-		Capped: []string{"graph.secure_scores.list"},
+		Waivers: append(kitWaivers(),
+			collectortest.Waiver{Check: "tracemap", Reason: "The committed trace map is generated from the kit suite's tenant, and an empty subscription and sign-in log show dependencies it lacks.", Expires: kitWaiverExpires},
+			collectortest.Waiver{Check: collectortest.WaiveCapped, Subject: "graph.secure_scores.list", Reason: "The first page of secure scores holds the newest, and identity_pct is that score alone, so the pages after it are older days whose absence leaves nothing out and needs no partial gap.", Expires: kitWaiverExpires},
+		),
 	})
+}
+
+// simAnswered are the operations whose simulated answers hold the lists and
+// fields the kit declares. The simulated subscription holds network security
+// groups and storage accounts alone, and the simulated tenants have no
+// sign-in or directory audit events.
+var simAnswered = []string{
+	"arm.network.security_groups.list", "arm.storage.accounts.list",
+	"graph.users.list", "graph.users.sign_in_activity.list", "graph.user_registration_details.list",
+	"graph.conditional_access.policies.list", "graph.role_assignments.list", "graph.role_eligibility_schedules.list",
+	"graph.applications.list", "graph.service_principals.list",
+}
+
+// simUnanswered are the kit's declarations on those operations that the
+// simulated answers still lack: their service principals hold no
+// credentials of their own, and their users no last successful sign-in.
+var simUnanswered = []string{
+	"graph.service_principals.list /value/*/passwordCredentials",
+	"graph.service_principals.list /value/*/keyCredentials",
+	"graph.service_principals.list /value/*/passwordCredentials/*/endDateTime",
+	"graph.users.sign_in_activity.list /value/*/signInActivity/lastSuccessfulSignInDateTime",
+}
+
+func simDeclares(op, pointer string) bool {
+	return slices.Contains(simAnswered, op) && !slices.Contains(simUnanswered, op+" "+pointer)
+}
+
+// simPopulations are the kit's populations the simulated answers hold, and
+// the users a policy excludes by ID, which the kit's answers leave empty.
+func simPopulations() []collectortest.Population {
+	pops := slices.DeleteFunc(slices.Clone(kitPopulations), func(p collectortest.Population) bool { return !simDeclares(p.Operation, p.List) })
+	return append(pops, collectortest.Population{
+		Operation: "graph.conditional_access.policies.list", List: "/value/*/conditions/users/excludeUsers",
+		Reason: "A policy that excludes no one by ID lists no users to exclude; the sandbox recording holds seven such policies.",
+	})
+}
+
+func simOmissions() []collectortest.Omission {
+	return slices.DeleteFunc(slices.Clone(kitOmissions), func(o collectortest.Omission) bool { return !simDeclares(o.Operation, o.Field) })
+}
+
+// simOperations are the kit's operations but the calls made per resource of
+// a kind the simulated subscription doesn't hold: policy states, SQL
+// databases and Backup.
+func simOperations() []string {
+	unreached := []string{
+		"arm.policy.states.summarize", "arm.sql.databases.list", "arm.sql.transparent_data_encryption.get",
+		"arm.backup.vaults.get", "arm.backup.protected_items.list", "arm.backup.policies.list", "arm.backup.jobs.list",
+	}
+	return slices.DeleteFunc(slices.Clone(kitOperations), func(op string) bool { return slices.Contains(unreached, op) })
 }
