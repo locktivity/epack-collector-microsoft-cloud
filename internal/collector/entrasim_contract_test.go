@@ -58,11 +58,18 @@ var simContractOptions = collectortest.CompareOptions{
 // simContractKnown lists the ways the simulator is known to differ from
 // the recording, as each difference's String, with why it is left.
 var simContractKnown = map[string]string{
-	"GET graph.microsoft.com/v1.0/reports/authenticationMethods/userRegistrationDetails: count (recorded 0, simulated 8)":                                                                                                                       "Microsoft hasn't built the sandbox tenant's registration report yet, so Graph lists no one.",
-	"GET graph.microsoft.com/v1.0/reports/authenticationMethods/userRegistrationDetails value[]: extra (recorded nothing, simulated object)":                                                                                                    "Microsoft hasn't built the sandbox tenant's registration report yet, so Graph lists no one.",
+	"GET graph.microsoft.com/v1.0/reports/authenticationMethods/userRegistrationDetails value[].methodsRegistered[]: values (recorded softwareOneTimePasscode, simulated microsoftAuthenticatorPush)":                                           simAuthenticatorOTP,
+	"GET graph.microsoft.com/v1.0/reports/authenticationMethods/userRegistrationDetails value[].systemPreferredAuthenticationMethods[]: values (recorded SoftwareOTP, simulated Push)":                                                          simAuthenticatorOTP,
+	"GET graph.microsoft.com/v1.0/reports/authenticationMethods/userRegistrationDetails value[].userPreferredMethodForSecondaryAuthentication: values (recorded oath, simulated push)":                                                          simAuthenticatorOTP,
 	"GET graph.microsoft.com/v1.0/roleManagement/directory/roleDefinitions?$filter=isPrivileged eq false&$select=id,templateId,isPrivileged,rolePermissions value[]: missing (recorded object, simulated nothing)":                              "The roster names no role Microsoft leaves unprivileged.",
 	"GET graph.microsoft.com/v1.0/roleManagement/directory/roleDefinitions?$filter=isPrivileged eq true&$select=id,templateId,isPrivileged,rolePermissions value[].rolePermissions[].condition: type (recorded null or string, simulated null)": "Only built-in roles the roster doesn't name scope a permission with a condition.",
 }
+
+// simAuthenticatorOTP is why the registration report's methods differ: the
+// tenant's break-glass account and creator registered Microsoft
+// Authenticator as a one-time passcode app, and the sandbox's roster in
+// epack-collector-sandboxes gives them push.
+const simAuthenticatorOTP = "The break-glass account and the creator registered Microsoft Authenticator for one-time passcodes, which the report lists as softwareOneTimePasscode, and the sandbox's roster gives them microsoftAuthenticatorPush."
 
 // simContractUncounted lists the calls whose item counts are left out of
 // the comparison, with why. Their lists hold Microsoft's own entries, whose
@@ -71,7 +78,6 @@ var simContractUncounted = map[string]string{
 	"GET graph.microsoft.com/v1.0/roleManagement/directory/roleDefinitions?$filter=isPrivileged eq true&$select=id,templateId,isPrivileged,rolePermissions":                                                                                             "Graph lists every built-in role, and the simulator the roles the roster names.",
 	"GET graph.microsoft.com/v1.0/roleManagement/directory/roleDefinitions?$filter=isPrivileged eq false&$select=id,templateId,isPrivileged,rolePermissions":                                                                                            "Graph lists every built-in role, and the simulator the roles the roster names.",
 	"GET graph.microsoft.com/v1.0/servicePrincipals?$filter=servicePrincipalType eq 'Application'&$select=id,appId,accountEnabled,appRoleAssignmentRequired,preferredSingleSignOnMode,servicePrincipalType,passwordCredentials,keyCredentials&$top=999": "Graph lists Microsoft's own enterprise apps besides the sandbox's four.",
-	"GET graph.microsoft.com/v1.0/security/secureScores?$top=1": "The collector follows nextLink through a score for each day, and the simulator answers one.",
 }
 
 // TestSimulatorMatchesRecording compares the simulator's answers for the

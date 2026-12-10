@@ -579,7 +579,7 @@
               "businessPhones": [
                 "555-0100"
               ],
-              "city": "Santa Rosa",
+              "city": "Example City",
               "companyName": null,
               "consentProvidedForMinor": null,
               "country": null,
@@ -614,7 +614,7 @@
               ],
               "passwordPolicies": null,
               "officeLocation": null,
-              "postalCode": "95403-1408",
+              "postalCode": "00000",
               "preferredDataLocation": null,
               "preferredLanguage": "en",
               "proxyAddresses": [],
@@ -625,7 +625,7 @@
               "securityIdentifier": "S-1-12-1-558305208-1270600430-148528319-564769481",
               "signInSessionsValidFromDateTime": "2026-11-10T16:56:41Z",
               "state": "ca",
-              "streetAddress": "422 Larkfield Ctr # 1007",
+              "streetAddress": "1 Example Street",
               "surname": "Sandbox",
               "usageLocation": "US",
               "userPrincipalName": "guest_example.com#EXT#@example0000.onmicrosoft.com",
