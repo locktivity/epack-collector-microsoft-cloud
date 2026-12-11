@@ -84,7 +84,11 @@ func randomPolicy(rng *rand.Rand, i int) microsoft.ConditionalAccessPolicy {
 func TestCoversMatchesEveryCombination(t *testing.T) {
 	rng := rand.New(rand.NewPCG(20261111, 2))
 	trusted := map[string]bool{"office": true}
-	for trial := range 600 {
+	trials := 600
+	if testing.Short() {
+		trials = 20
+	}
+	for trial := range trials {
 		var policies []microsoft.ConditionalAccessPolicy
 		for i := range 1 + rng.IntN(6) {
 			policies = append(policies, randomPolicy(rng, i))

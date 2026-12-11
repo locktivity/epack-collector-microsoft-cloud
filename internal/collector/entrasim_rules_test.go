@@ -25,7 +25,11 @@ func TestSimulatedRules(t *testing.T) {
 	base := simMatrixBase(t)
 	axes := simMatrixAxes()
 	rng := rand.New(rand.NewPCG(20261111, 1))
-	for i := range simRuleRosters {
+	rosters := simRuleRosters
+	if testing.Short() {
+		rosters = 1
+	}
+	for i := range rosters {
 		row := make(roster.Row, len(axes))
 		for j := range axes {
 			row[j] = rng.IntN(len(axes[j].Values))
