@@ -589,6 +589,9 @@ func TestSimulatedSignInElsewhere(t *testing.T) {
 }
 
 func TestSimulatedMatrix(t *testing.T) {
+	if testing.Short() {
+		t.Skip("the matrix runs without -short")
+	}
 	base := simMatrixBase(t)
 	axes := simMatrixAxes()
 	alone := map[string][]string{}
