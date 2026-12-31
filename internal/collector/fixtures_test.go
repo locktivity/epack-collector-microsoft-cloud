@@ -3,6 +3,7 @@ package collector
 import (
 	"encoding/base64"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -222,6 +223,28 @@ func applicationsDeniedResponses() []collectortest.Response {
 // kitRoleAssignmentsURL is the subscription's role assignment list.
 const kitRoleAssignmentsURL = kitARMBase + "/subscriptions/" + kitSubscriptionID + "/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01"
 
+func kitRoleDefinitionURL(roleID string) string {
+	return kitARMBase + "/subscriptions/" + kitSubscriptionID + "/providers/Microsoft.Authorization/roleDefinitions/" + roleID + "?api-version=2022-04-01"
+}
+
+// kitRoleDefinitionResponses answer a read of each Azure role in names, by
+// ID, as Resource Manager gives a built-in role.
+func kitRoleDefinitionResponses(names map[string]string) []collectortest.Response {
+	var out []collectortest.Response
+	for _, id := range slices.Sorted(maps.Keys(names)) {
+		out = append(out, collectortest.Response{URL: kitRoleDefinitionURL(id), Body: kitJSON(map[string]any{
+			"id":   "/subscriptions/" + kitSubscriptionID + "/providers/Microsoft.Authorization/roleDefinitions/" + id,
+			"name": id, "type": "Microsoft.Authorization/roleDefinitions",
+			"properties": map[string]any{
+				"roleName": names[id], "type": "BuiltInRole", "description": names[id], "assignableScopes": []string{"/"},
+				"permissions": []any{map[string]any{"actions": []string{"*/read"}, "notActions": []string{}, "dataActions": []string{}, "notDataActions": []string{}}},
+				"createdOn":   "2015-02-02T21:55:09.8806423Z", "updatedOn": "2021-11-11T20:13:47.8628684Z", "createdBy": nil, "updatedBy": nil,
+			},
+		})})
+	}
+	return out
+}
+
 // roleAssignmentsDeniedResponses answer an app without permission to read
 // the subscription's role assignments.
 func roleAssignmentsDeniedResponses() []collectortest.Response {
@@ -251,7 +274,7 @@ func graphError(url string, status int, code, message string) collectortest.Resp
 }
 
 const (
-	kitServicePrincipalsURL = kitGraphBase + "/servicePrincipals?$filter=servicePrincipalType%20eq%20'Application'&$select=id,appId,accountEnabled,appRoleAssignmentRequired,preferredSingleSignOnMode,servicePrincipalType,passwordCredentials,keyCredentials&$top=999"
+	kitServicePrincipalsURL = kitGraphBase + "/servicePrincipals?$filter=servicePrincipalType%20eq%20'Application'&$select=id,appId,displayName,accountEnabled,appRoleAssignmentRequired,preferredSingleSignOnMode,servicePrincipalType,passwordCredentials,keyCredentials&$top=999"
 	kitApplicationsURL      = kitGraphBase + "/applications?$select=id,appId,passwordCredentials,keyCredentials&$top=999"
 	kitRegistrationsURL     = kitGraphBase + "/reports/authenticationMethods/userRegistrationDetails"
 	kitSignInActivityURL    = kitGraphBase + "/users?$select=id,accountEnabled,userType,signInActivity&$top=999"
@@ -359,6 +382,8 @@ func kitARMResponses(arm *fakeARM) []collectortest.Response {
 		{URL: kitARMBase + subscription + "/resources?api-version=2021-04-01", Body: armPage(arm.resources[kitSubscriptionID], "")},
 	}...)
 
+	responses = append(responses, kitRoleDefinitionResponses(fakeAzureRoles)...)
+
 	for _, server := range arm.sqlServers[kitSubscriptionID] {
 		databases := arm.sqlDatabases[server.ID]
 		responses = append(responses, collectortest.Response{URL: kitARMBase + server.ID + "/databases?api-version=2023-08-01", Body: armPage(databases, "")})
@@ -453,7 +478,7 @@ func graphPage[T any](items []T, next string) string {
 // kitRoleDefinitionsURL is the role definitions read filtered on
 // isPrivileged, the only way Graph v1.0 gives the classification.
 func kitRoleDefinitionsURL(privileged bool) string {
-	return kitGraphBase + "/roleManagement/directory/roleDefinitions?$filter=isPrivileged%20eq%20" + strconv.FormatBool(privileged) + "&$select=id,templateId,isPrivileged,rolePermissions"
+	return kitGraphBase + "/roleManagement/directory/roleDefinitions?$filter=isPrivileged%20eq%20" + strconv.FormatBool(privileged) + "&$select=id,templateId,displayName,isPrivileged,rolePermissions"
 }
 
 // roleDefinitionsClassed is what that read returns: the roles Microsoft

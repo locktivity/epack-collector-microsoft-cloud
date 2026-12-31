@@ -198,6 +198,81 @@
             "x-epack-topic": "logging_monitoring",
             "x-epack-source": "https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings"
           },
+          "role_assignments": {
+            "type": "array",
+            "x-epack-level": "audit",
+            "x-epack-label": "Azure role assignments",
+            "x-epack-summary": "The Azure roles assigned on the subscription, on the management groups above it, and on the resource groups and resources in it. Members of a group are not listed.",
+            "x-epack-topic": "identity_access",
+            "x-epack-source": "https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "role_name",
+                "role_id",
+                "principal_name",
+                "principal_id",
+                "principal_type",
+                "scope"
+              ],
+              "properties": {
+                "role_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-epack-label": "Role",
+                  "x-epack-summary": "Name of the Azure role, such as Owner or a custom role.",
+                  "x-epack-method": "Reads the role definition's roleName.",
+                  "x-epack-kind": "identifier",
+                  "x-epack-topic": "identity_access",
+                  "x-epack-source": "https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles"
+                },
+                "role_id": {
+                  "type": "string",
+                  "x-epack-label": "Role ID",
+                  "x-epack-summary": "ID of the Azure role. A built-in role has the same ID in every subscription.",
+                  "x-epack-kind": "identifier",
+                  "x-epack-topic": "context"
+                },
+                "principal_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-epack-label": "Assigned to",
+                  "x-epack-summary": "Sign-in name of the user, or display name of the app. It is empty for a managed identity, a deleted account, and a group with no directory role.",
+                  "x-epack-method": "Looks principalId up in Microsoft Graph's users, Application service principals and directory role assignments.",
+                  "x-epack-kind": "identifier",
+                  "x-epack-topic": "context",
+                  "x-epack-personal": true
+                },
+                "principal_id": {
+                  "type": "string",
+                  "x-epack-label": "Assigned to (ID)",
+                  "x-epack-summary": "Object ID of the user, group or service principal.",
+                  "x-epack-kind": "identifier",
+                  "x-epack-topic": "context"
+                },
+                "principal_type": {
+                  "type": "string",
+                  "x-epack-label": "Assigned to (type)",
+                  "x-epack-summary": "user, group, service_principal, foreign_group or device. A managed identity is a service_principal.",
+                  "x-epack-method": "Reads the assignment's principalType.",
+                  "x-epack-kind": "text",
+                  "x-epack-topic": "identity_access"
+                },
+                "scope": {
+                  "type": "string",
+                  "x-epack-label": "Scope",
+                  "x-epack-summary": "Resource ID the assignment is made on: a management group, the subscription, a resource group or a resource.",
+                  "x-epack-kind": "identifier",
+                  "x-epack-topic": "identity_access"
+                }
+              }
+            }
+          },
           "inventory": {
             "type": "object",
             "x-epack-level": "audit",

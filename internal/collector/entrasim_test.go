@@ -715,7 +715,7 @@ func (s *entraSim) roleDefinitions() []collectortest.Response {
 			inherits = append(inherits, map[string]any{"id": simDirectoryReadersID})
 		}
 		items[label.Privileged] = append(items[label.Privileged], map[string]any{
-			"id": id, "templateId": id,
+			"id": id, "templateId": id, "displayName": role,
 			"rolePermissions":                       []any{map[string]any{"allowedResourceActions": []string{action}, "condition": nil}},
 			"inheritsPermissionsFrom":               inherits,
 			"inheritsPermissionsFrom@odata.context": kitGraphBase + "/$metadata#roleManagement/directory/roleDefinitions('" + id + "')/inheritsPermissionsFrom",
@@ -724,7 +724,7 @@ func (s *entraSim) roleDefinitions() []collectortest.Response {
 	var out []collectortest.Response
 	for _, privileged := range []bool{true, false} {
 		out = append(out, s.list(kitRoleDefinitionsURL(privileged),
-			"roleManagement/directory/roleDefinitions(id,templateId,isPrivileged,rolePermissions)",
+			"roleManagement/directory/roleDefinitions(id,templateId,displayName,isPrivileged,rolePermissions)",
 			access(simDirectoryDenied, nil, []string{"RoleManagement.Read.Directory", "Directory.Read.All"}), items[privileged], simUsersPage)...)
 	}
 	return out
@@ -771,12 +771,12 @@ func (s *entraSim) servicePrincipals() []collectortest.Response {
 			mode = a.SSOMode
 		}
 		items = append(items, map[string]any{
-			"id": simID("sp", a.Key), "appId": simID("app", a.Key), "accountEnabled": a.Enabled,
+			"id": simID("sp", a.Key), "appId": simID("app", a.Key), "displayName": a.Key, "accountEnabled": a.Enabled,
 			"appRoleAssignmentRequired": required, "preferredSingleSignOnMode": mode, "servicePrincipalType": "Application",
 			"passwordCredentials": []any{}, "keyCredentials": []any{},
 		})
 	}
-	return s.list(kitServicePrincipalsURL, "servicePrincipals(id,appId,accountEnabled,appRoleAssignmentRequired,preferredSingleSignOnMode,servicePrincipalType,passwordCredentials,keyCredentials)",
+	return s.list(kitServicePrincipalsURL, "servicePrincipals(id,appId,displayName,accountEnabled,appRoleAssignmentRequired,preferredSingleSignOnMode,servicePrincipalType,passwordCredentials,keyCredentials)",
 		access(simDirectoryDenied, nil, simAppRead), items, simUsersPage)
 }
 

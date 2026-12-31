@@ -9,6 +9,38 @@ import (
 	"github.com/locktivity/epack/componentsdk"
 )
 
+func TestARMRoleDefinition(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		properties map[string]any
+		want       string
+	}{
+		{"named", map[string]any{"roleName": "Reader", "type": "BuiltInRole"}, "Reader"},
+		{"no name", map[string]any{"type": "BuiltInRole"}, ""},
+		{"null name", map[string]any{"roleName": nil}, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			httpClient := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				if want := "/subscriptions/sub-1/providers/Microsoft.Authorization/roleDefinitions/role-1"; r.URL.Path != want || r.URL.Query().Get("api-version") != "2022-04-01" {
+					t.Fatalf("unexpected request: %s", r.URL)
+				}
+				return jsonResponse(http.StatusOK, map[string]any{"name": "role-1", "properties": tc.properties}), nil
+			})}
+			client := NewARMClient(StaticTokenSource("arm-token"), WithARMBaseURL("https://management.test"), WithARMHTTPClient(httpClient))
+			role, err := client.RoleDefinition(context.Background(), "sub-1", "role-1")
+			if tc.want == "" {
+				if err == nil {
+					t.Fatalf("expected an error for a role with no name, got %#v", role)
+				}
+				return
+			}
+			if err != nil || role.Properties.RoleName != tc.want {
+				t.Fatalf("got %#v and %v, want %s", role, err, tc.want)
+			}
+		})
+	}
+}
+
 func TestARM(t *testing.T) {
 	var roleCalls int
 	httpClient := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {

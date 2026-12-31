@@ -110,10 +110,10 @@ Required Microsoft Graph application permissions:
 | Permission | Used for |
 |------------|----------|
 | `Organization.Read.All` | Tenant identity and verified domains. |
-| `User.Read.All` | User counts and account status, including for the users who hold Azure roles. |
+| `User.Read.All` | User counts and account status, including for the users who hold Azure roles. From the `audit` level, each user's sign-in name. |
 | `AuditLog.Read.All` | MFA registration report, sign-in activity, sign-in monitoring, and directory activity. |
 | `Policy.Read.All` | Conditional Access policies, their named locations, and security defaults. |
-| `RoleManagement.Read.Directory` | Directory role assignments, and the role definitions that say which roles are privileged. |
+| `RoleManagement.Read.Directory` | Directory role assignments, and the role definitions that give each role's name and say which roles are privileged. |
 | `RoleEligibilitySchedule.Read.Directory` | PIM eligibility schedules. |
 | `Application.Read.All` | Enterprise app and app credential hygiene posture, and the credentials of the service principals that hold Azure roles. |
 | `SecurityEvents.Read.All` | Identity secure score. |
@@ -138,7 +138,7 @@ In the Azure portal:
 
 Repeat this for each subscription in `subscription_ids`.
 
-Reader also includes permission to list the subscription's role assignments, which the access posture counts. Without it, the access posture's role holders are left out with a `permission_denied` gap that names Reader.
+Reader also includes permission to list the subscription's role assignments, which the access posture counts, and to read the roles' names, which the `audit` level adds. Without it, the access posture's role holders are left out with a `permission_denied` gap that names Reader.
 
 ## 5. Configure epack.yaml
 
@@ -201,7 +201,7 @@ lets epack pass them to the collector.
 | `client_id` | Yes | Application client ID for the app registration. |
 | `auth_mode` | Yes | `oidc` or `client_secret`. |
 | `subscription_ids` | Yes | Azure subscription GUIDs to collect. |
-| `level` | No | `trust`, `audit`, or `internal`. Defaults to `trust`. |
+| `level` | No | `trust`, `audit`, or `internal`. Defaults to `trust`. From `audit`, the evidence names the tenant's users and who has each role. All three levels need the same permissions. |
 | `collect` | No | The kinds of evidence to collect, from `idp-posture`, `cloud-posture`, `access-posture`, `entra` and `azure`. Defaults to all of them. |
 | `azure_environment` | No | Reserved for future sovereign cloud support. |
 

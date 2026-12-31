@@ -12,7 +12,7 @@ import (
 	"github.com/locktivity/epack/componentsdk"
 )
 
-func (c *Collector) collectAzure(ctx context.Context, level componentsdk.Level, diagnostics *Diagnostics) *AzureArtifact {
+func (c *Collector) collectAzure(ctx context.Context, level componentsdk.Level, principals directoryPrincipals, diagnostics *Diagnostics) *AzureArtifact {
 	if c.config.OnStatus != nil {
 		c.config.OnStatus("Collecting Azure subscription posture")
 	}
@@ -23,11 +23,16 @@ func (c *Collector) collectAzure(ctx context.Context, level componentsdk.Level, 
 		CollectedAtLevel: string(level),
 		Accounts:         make([]AzureAccount, 0, len(c.config.SubscriptionIDs)),
 	}
+	roleNames := azureRoleNames{}
 	for i, subscriptionID := range c.config.SubscriptionIDs {
 		if c.config.OnProgress != nil {
 			c.config.OnProgress(int64(i+1), int64(len(c.config.SubscriptionIDs)), "Collecting Azure subscription "+subscriptionID)
 		}
-		artifact.Accounts = append(artifact.Accounts, c.collectAzureSubscription(ctx, level, i, subscriptionID, diagnostics))
+		account := c.collectAzureSubscription(ctx, level, i, subscriptionID, diagnostics)
+		if level.AtLeast(componentsdk.LevelAudit) && account.unreadable == nil && account.rbacMiss == nil {
+			account.RoleAssignments = c.azureRoleRows(ctx, subscriptionScope{index: i, id: subscriptionID, name: subscriptionID}, account.roleAssignments, roleNames, principals, diagnostics)
+		}
+		artifact.Accounts = append(artifact.Accounts, account)
 	}
 	artifact.Diagnostics = *diagnostics
 	return artifact
@@ -52,7 +57,7 @@ func (c *Collector) collectAzureSubscription(ctx context.Context, level componen
 		account.unreadable = failed(err)
 		blocks := azureAccountBlocks
 		if level.AtLeast(componentsdk.LevelAudit) {
-			blocks = append(append([]string{}, blocks...), "inventory")
+			blocks = append(append([]string{}, blocks...), "inventory", "role_assignments")
 		}
 		for _, block := range blocks {
 			c.gaps.leaveOut(azurePath, account.unreadable, accountPointer(index, block))
@@ -61,7 +66,7 @@ func (c *Collector) collectAzureSubscription(ctx context.Context, level componen
 	}
 
 	account.Defender = c.collectDefender(ctx, scope, diagnostics)
-	account.RBAC, account.roleAssignments, account.rbacMiss = c.collectRBAC(ctx, scope, diagnostics)
+	account.RBAC, account.roleAssignments, account.rbacMiss = c.collectRBAC(ctx, level, scope, diagnostics)
 	account.Policy = c.collectAzurePolicy(ctx, scope, diagnostics)
 
 	storage, storageAccounts, storageMiss := c.collectStorage(ctx, scope, diagnostics)

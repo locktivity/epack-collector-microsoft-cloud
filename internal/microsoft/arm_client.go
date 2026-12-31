@@ -115,6 +115,22 @@ func (c *ARMClient) RoleAssignments(ctx context.Context, subscriptionID string) 
 	return assignments, nil
 }
 
+// RoleDefinition reads one Azure role by its GUID. The list of a
+// subscription's roles holds every built-in role, about 1,000 of them.
+// https://learn.microsoft.com/en-us/rest/api/authorization/role-definitions/get
+func (c *ARMClient) RoleDefinition(ctx context.Context, subscriptionID, roleID string) (*ARMRoleDefinition, error) {
+	route := "/subscriptions/" + url.PathEscape(subscriptionID) + "/providers/Microsoft.Authorization/roleDefinitions/" + url.PathEscape(roleID) + "?api-version=2022-04-01"
+	var role ARMRoleDefinition
+	resp, err := c.getJSON(ctx, armOperation("arm.role_definitions.get"), route, &role)
+	if err != nil {
+		return nil, err
+	}
+	if role.Properties.RoleName == "" {
+		return nil, componentsdk.ResponseError(resp, invalidResponse("arm", route, "has no roleName"))
+	}
+	return &role, nil
+}
+
 func (c *ARMClient) PolicyAssignments(ctx context.Context, subscriptionID string) ([]PolicyAssignment, error) {
 	// With atScope(), the list has the assignments that apply to the
 	// subscription. Assignments on resource groups or resources inside it are

@@ -70,6 +70,16 @@ type ARMRoleAssignmentProperties struct {
 	Scope            string `json:"scope"`
 }
 
+// ARMRoleDefinition is an Azure role, built in or custom.
+type ARMRoleDefinition struct {
+	Name       string                      `json:"name"`
+	Properties ARMRoleDefinitionProperties `json:"properties"`
+}
+
+type ARMRoleDefinitionProperties struct {
+	RoleName string `json:"roleName"`
+}
+
 type PolicyAssignment struct {
 	ID         string                     `json:"id"`
 	Name       string                     `json:"name"`

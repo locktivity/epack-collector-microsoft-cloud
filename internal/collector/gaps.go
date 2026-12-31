@@ -1,6 +1,7 @@
 package collector
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/locktivity/epack/componentsdk"
@@ -83,6 +84,21 @@ func (l *gapLog) leaveOut(path string, why *missing, pointers ...string) {
 	for _, pointer := range pointers {
 		l.record(path, pointer, why, 0)
 	}
+}
+
+// listPartly records that unread rows of the list at pointer lack a value
+// because of why. One gap on the list stands for them all, since a gap on
+// every row would grow with the tenant. A list has one gap, for the first
+// reason recorded.
+func (l *gapLog) listPartly(path string, unread int, why *missing, pointer string) {
+	if why == nil || unread == 0 {
+		return
+	}
+	err := why.err
+	if err == nil {
+		err = componentsdk.CodeError(why.code, errors.New(why.detail))
+	}
+	l.rec.Partial(componentsdk.Location{Path: path, Pointer: pointer}, unread, err)
 }
 
 func (l *gapLog) partial(path string, unmeasured int, why *missing, pointers ...string) {

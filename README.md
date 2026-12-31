@@ -24,12 +24,12 @@ Structured registry docs live in:
 Set the optional `level` config key to control evidence depth:
 
 - `trust` (default): aggregate tenant, identity, app, policy, and Azure posture.
-- `audit`: trust plus aggregate Azure inventory and ownership tag posture.
+- `audit`: trust plus the tenant's users with their MFA registration, the Entra and Azure role assignments, aggregate Azure inventory and ownership tag posture.
 - `internal`: audit plus aggregate Entra directory and sign-in monitoring activity.
 
 The optional `collect` key lists the kinds of evidence to collect, such as `[cloud-posture, access-posture, idp-posture, azure, entra]`. Without it, the collector collects every kind.
 
-Higher levels are cumulative. The collector never emits usernames, email addresses, raw resource names, raw tags, sign-in rows, or policy bodies.
+Higher levels are cumulative. A `trust` run names no one. From `audit`, the evidence has the sign-in names of the tenant's users, and Azure resource names in role assignment scopes. The collector never writes raw tags, sign-in rows, or policy bodies.
 
 ## epack.yaml
 
@@ -80,7 +80,7 @@ Grant admin consent for these Microsoft Graph application permissions:
 - `Application.Read.All`
 - `SecurityEvents.Read.All`
 
-In v0.1.0, `trust`, `audit`, and `internal` use the same Graph permission set. Higher levels change how much aggregate evidence the collector emits, not which Microsoft Graph application permissions are required.
+In v0.1.0, `trust`, `audit`, and `internal` use the same Graph permission set. Higher levels change what the collector writes, not which Microsoft Graph application permissions are required.
 
 Azure collection also requires the Azure Reader role on each listed subscription. Some Entra features require Microsoft Entra ID P1 or P2 licensing. When a licensed surface is unavailable, the collector emits `null` for the affected metrics and records the missing capability in diagnostics.
 

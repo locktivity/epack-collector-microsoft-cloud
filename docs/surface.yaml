@@ -132,9 +132,10 @@ overview:
   - title: Identity governance and privileged access
     says: >-
       Access reviews, entitlement management, privileged access for groups,
-      lifecycle workflows and terms of use, and the assignment and eligibility
-      schedules in Privileged Identity Management. Most need Microsoft Entra
-      ID Governance or P2 licensing.
+      lifecycle workflows and terms of use, and the assignment schedules,
+      requests and approvals in Privileged Identity Management. Most need
+      Microsoft Entra ID Governance or P2 licensing. The collector reads who
+      is eligible for each Entra role.
     items: [Identity governance, Privileged Identity Management schedules]
   - title: Tenant policies, groups and app permissions
     says: >-
@@ -149,12 +150,12 @@ overview:
   - title: Defender for Cloud, roles, policies and logs
     says: >-
       Which Defender for Cloud plans are on and its other settings, Defender
-      XDR incidents and alerts, Identity Protection risk detections, role and
-      policy definitions and assignments on scopes other than the
-      subscription, policy compliance per resource, and the directory audit,
-      provisioning and sign-in logs. The collector reads the secure scores,
-      Defender for Cloud's assessments, and the subscription's role and policy
-      assignments.
+      XDR incidents and alerts, Identity Protection risk detections, what each
+      Azure role allows, policy definitions, policy assignments on scopes
+      other than the subscription, policy compliance per resource, and the
+      directory audit, provisioning and sign-in logs. The collector reads the
+      secure scores, Defender for Cloud's assessments, and the subscription's
+      role and policy assignments.
     items: [Defender plans, Defender for Cloud settings, Defender XDR and attack simulation, Identity Protection and risk, Role definitions and assignments at other scopes, Policy definitions and assignments at other scopes, Policy compliance detail, Logs]
   - title: Azure resource settings
     says: >-
@@ -364,10 +365,12 @@ not_collected:
     path_contains: ["/providers/Microsoft.RecoveryServices/"]
   - title: Role definitions and assignments at other scopes
     says: >-
-      Role definitions, deny assignments, role assignments on management
-      groups, resource groups and resources, classic administrators and the
-      permissions and operations each provider defines. The collector reads
-      the subscription's role assignments.
+      The list of role definitions, deny assignments, classic administrators,
+      the permissions and operations each provider defines, and the lists of
+      role assignments on a single management group, resource group or
+      resource. The collector reads the subscription's role assignments,
+      which include those made above it and on the resources in it, and the
+      name of each role they assign.
     path_contains: ["/providers/Microsoft.Authorization/roleDefinitions", "/providers/Microsoft.Authorization/roleAssignments", "/providers/Microsoft.Authorization/denyAssignments", "/providers/Microsoft.Authorization/classicAdministrators", "/providers/Microsoft.Authorization/permissions", "/providers/Microsoft.Authorization/providerOperations", "/providers/Microsoft.Authorization/elevateAccess"]
     paths: ["/{roleAssignmentId}", "/{denyAssignmentId}"]
   - title: Policy definitions and assignments at other scopes

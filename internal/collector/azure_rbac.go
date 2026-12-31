@@ -1,10 +1,13 @@
 package collector
 
 import (
+	"cmp"
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/locktivity/epack-collector-microsoft-cloud/internal/microsoft"
+	"github.com/locktivity/epack/componentsdk"
 )
 
 // The IDs of the built-in Azure roles that make a user an admin. Each can
@@ -48,12 +51,15 @@ var readOnlyRoleDefinitionIDs = map[string]struct{}{
 
 // collectRBAC returns the owner counts and the role assignments they are
 // taken from, or why the assignments could not be read.
-func (c *Collector) collectRBAC(ctx context.Context, scope subscriptionScope, diagnostics *Diagnostics) (*AzureRBAC, []microsoft.ARMRoleAssignment, *missing) {
+func (c *Collector) collectRBAC(ctx context.Context, level componentsdk.Level, scope subscriptionScope, diagnostics *Diagnostics) (*AzureRBAC, []microsoft.ARMRoleAssignment, *missing) {
 	assignments, err := c.arm.RoleAssignments(ctx, scope.id)
 	if err != nil {
 		diagnostics.warnSubscription("RBAC role assignments", scope.name, err)
 		why := failed(err)
 		c.gaps.leaveOut(azurePath, why, scope.pointer("rbac"))
+		if level.AtLeast(componentsdk.LevelAudit) {
+			c.gaps.leaveOut(azurePath, why, scope.pointer("role_assignments"))
+		}
 		return nil, nil, why
 	}
 	return ownerCounts(assignments), assignments, nil
@@ -86,4 +92,88 @@ func roleDefinitionGUID(roleDefinitionID string) string {
 		id = id[i+1:]
 	}
 	return id
+}
+
+// AzureRoleAssignment is one Azure role assignment that applies to a
+// subscription, at the audit level.
+type AzureRoleAssignment struct {
+	RoleName      *string `json:"role_name"`
+	RoleID        string  `json:"role_id"`
+	PrincipalName *string `json:"principal_name"`
+	PrincipalID   string  `json:"principal_id"`
+	PrincipalType string  `json:"principal_type"`
+	Scope         string  `json:"scope"`
+}
+
+// azureRoleNames holds the names of the Azure roles read so far, by GUID. A
+// built-in role has the same GUID in every subscription, and so has a custom
+// role in each one it can be assigned in, so a run reads each role once.
+type azureRoleNames map[string]string
+
+// azureRoleRows names the role and principal in each of a subscription's
+// role assignments. The gap for the names a failed read left out is on the
+// list. A principal the collector doesn't look up, such as a group, has a
+// null name and no gap.
+func (c *Collector) azureRoleRows(ctx context.Context, scope subscriptionScope, assignments []microsoft.ARMRoleAssignment, names azureRoleNames, principals directoryPrincipals, diagnostics *Diagnostics) []AzureRoleAssignment {
+	unread := map[string]error{}
+	var unnamedRoles, unnamedPrincipals int
+	var roleMiss, principalMiss *missing
+	rows := make([]AzureRoleAssignment, 0, len(assignments))
+	for _, assignment := range assignments {
+		p := assignment.Properties
+		roleID := roleDefinitionGUID(p.RoleDefinitionID)
+		if _, ok := names[roleID]; !ok && unread[roleID] == nil {
+			role, err := c.arm.RoleDefinition(ctx, scope.id, roleID)
+			if err != nil {
+				unread[roleID] = err
+				roleMiss = firstMissing(roleMiss, failed(err))
+			} else {
+				names[roleID] = role.Properties.RoleName
+			}
+		}
+		if unread[roleID] != nil {
+			unnamedRoles++
+		}
+		principal := principals.byID[p.PrincipalID]
+		if principal.name == "" {
+			if why := principals.unread(p.PrincipalType); why != nil {
+				unnamedPrincipals++
+				principalMiss = firstMissing(principalMiss, why)
+			}
+		}
+		rows = append(rows, AzureRoleAssignment{
+			RoleName: textOrNull(names[roleID]), RoleID: roleID,
+			PrincipalName: textOrNull(principal.name), PrincipalID: p.PrincipalID, PrincipalType: azurePrincipalType(p.PrincipalType),
+			Scope: p.Scope,
+		})
+	}
+	if roleMiss != nil {
+		diagnostics.warnSubscription("RBAC role definitions", scope.name, roleMiss.err)
+	}
+	c.gaps.listPartly(azurePath, unnamedRoles, roleMiss, scope.pointer("role_assignments"))
+	c.gaps.listPartly(azurePath, unnamedPrincipals, principalMiss, scope.pointer("role_assignments"))
+	slices.SortFunc(rows, func(a, b AzureRoleAssignment) int {
+		return cmp.Or(compareText(a.RoleName, b.RoleName), compareText(a.PrincipalName, b.PrincipalName),
+			strings.Compare(a.RoleID, b.RoleID), strings.Compare(a.PrincipalID, b.PrincipalID), strings.Compare(a.Scope, b.Scope))
+	})
+	return rows
+}
+
+// azurePrincipalType gives Azure's principal types the names the directory
+// role rows use. A type the collector doesn't know keeps Azure's name.
+// https://learn.microsoft.com/en-us/rest/api/authorization/role-assignments/list-for-subscription#principaltype
+func azurePrincipalType(principalType string) string {
+	switch strings.ToLower(principalType) {
+	case "user":
+		return principalUser
+	case "group":
+		return principalGroup
+	case "serviceprincipal":
+		return principalServicePrincipal
+	case "foreigngroup":
+		return "foreign_group"
+	case "device":
+		return "device"
+	}
+	return principalType
 }

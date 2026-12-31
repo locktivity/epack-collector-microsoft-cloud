@@ -146,7 +146,7 @@ func (c *GraphClient) NamedLocations(ctx context.Context) ([]NamedLocation, erro
 func (c *GraphClient) RoleDefinitions(ctx context.Context) ([]UnifiedRoleDefinition, error) {
 	var out []UnifiedRoleDefinition
 	for _, privileged := range []bool{true, false} {
-		route := "/roleManagement/directory/roleDefinitions?$filter=isPrivileged%20eq%20" + strconv.FormatBool(privileged) + "&$select=id,templateId,isPrivileged,rolePermissions"
+		route := "/roleManagement/directory/roleDefinitions?$filter=isPrivileged%20eq%20" + strconv.FormatBool(privileged) + "&$select=id,templateId,displayName,isPrivileged,rolePermissions"
 		definitions, err := getPaged[UnifiedRoleDefinition](ctx, c, "graph.role_definitions.list", route, "rolePermissions", "rolePermissions/*/allowedResourceActions")
 		if err != nil {
 			return nil, err
@@ -177,7 +177,7 @@ var credentialFields = []string{
 // ServicePrincipals lists the tenant's Application service principals. An
 // empty list is not an answer, since the collector signs in as one of them.
 func (c *GraphClient) ServicePrincipals(ctx context.Context) ([]ServicePrincipal, error) {
-	route := "/servicePrincipals?$filter=servicePrincipalType%20eq%20'Application'&$select=id,appId,accountEnabled,appRoleAssignmentRequired,preferredSingleSignOnMode,servicePrincipalType,passwordCredentials,keyCredentials&$top=999"
+	route := "/servicePrincipals?$filter=servicePrincipalType%20eq%20'Application'&$select=id,appId,displayName,accountEnabled,appRoleAssignmentRequired,preferredSingleSignOnMode,servicePrincipalType,passwordCredentials,keyCredentials&$top=999"
 	required := append([]string{"id", "appId", "accountEnabled", "appRoleAssignmentRequired"}, credentialFields...)
 	servicePrincipals, resp, err := getPages[ServicePrincipal](ctx, c, "graph.service_principals.list", route, nil, required)
 	if err != nil {

@@ -3,6 +3,9 @@
 ## Unreleased
 
 - The collector is built on epack v0.14.3.
+- From the `audit` level, the Entra artifact lists the tenant's users in `directory_users`, with their sign-in name, account status, user type and MFA registration. `role_assignments` lists the Entra roles that users, groups and service principals have, and `eligible_role_assignments` the ones they can activate in Privileged Identity Management.
+- From the `audit` level, each account in the Azure artifact lists its Azure role assignments in `role_assignments`, with the role, who it is assigned to and the scope.
+- An `audit` or `internal` run now names people, groups and apps. A `trust` run writes the same values as before, and no level needs a new permission.
 
 ## v0.2.13
 

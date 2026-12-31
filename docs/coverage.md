@@ -3781,7 +3781,7 @@ Each Recovery Services vault's settings and configuration, backup engines, prote
 
 ### Role definitions and assignments at other scopes
 
-Role definitions, deny assignments, role assignments on management groups, resource groups and resources, classic administrators and the permissions and operations each provider defines. The collector reads the subscription's role assignments.
+The list of role definitions, deny assignments, classic administrators, the permissions and operations each provider defines, and the lists of role assignments on a single management group, resource group or resource. The collector reads the subscription's role assignments, which include those made above it and on the resources in it, and the name of each role they assign.
 
 - `ProviderOperationsMetadata_List` (GET /providers/Microsoft.Authorization/providerOperations)
 - `ProviderOperationsMetadata_Get` (GET /providers/Microsoft.Authorization/providerOperations/{resourceProviderNamespace})

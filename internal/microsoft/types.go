@@ -279,6 +279,8 @@ type UnifiedRoleAssignment struct {
 	ID               string              `json:"id"`
 	PrincipalID      string              `json:"principalId"`
 	RoleDefinitionID string              `json:"roleDefinitionId"`
+	DirectoryScopeID string              `json:"directoryScopeId"`
+	AppScopeID       string              `json:"appScopeId"`
 	Principal        *DirectoryPrincipal `json:"principal"`
 }
 
@@ -286,6 +288,8 @@ type UnifiedRoleEligibilitySchedule struct {
 	ID               string                 `json:"id"`
 	PrincipalID      string                 `json:"principalId"`
 	RoleDefinitionID string                 `json:"roleDefinitionId"`
+	DirectoryScopeID string                 `json:"directoryScopeId"`
+	AppScopeID       string                 `json:"appScopeId"`
 	RoleDefinition   *UnifiedRoleDefinition `json:"roleDefinition"`
 }
 
@@ -296,6 +300,7 @@ type UnifiedRoleEligibilitySchedule struct {
 type UnifiedRoleDefinition struct {
 	ID              string                  `json:"id"`
 	TemplateID      string                  `json:"templateId"`
+	DisplayName     string                  `json:"displayName"`
 	IsPrivileged    *bool                   `json:"isPrivileged"`
 	RolePermissions []UnifiedRolePermission `json:"rolePermissions"`
 }
@@ -305,15 +310,18 @@ type UnifiedRolePermission struct {
 }
 
 type DirectoryPrincipal struct {
-	ODataType      string `json:"@odata.type"`
-	ID             string `json:"id"`
-	AccountEnabled *bool  `json:"accountEnabled"`
-	UserType       string `json:"userType"`
+	ODataType         string `json:"@odata.type"`
+	ID                string `json:"id"`
+	DisplayName       string `json:"displayName"`
+	UserPrincipalName string `json:"userPrincipalName"`
+	AccountEnabled    *bool  `json:"accountEnabled"`
+	UserType          string `json:"userType"`
 }
 
 type ServicePrincipal struct {
 	ID                        string               `json:"id"`
 	AppID                     string               `json:"appId"`
+	DisplayName               string               `json:"displayName"`
 	AccountEnabled            *bool                `json:"accountEnabled"`
 	AppRoleAssignmentRequired *bool                `json:"appRoleAssignmentRequired"`
 	PreferredSingleSignOnMode string               `json:"preferredSingleSignOnMode"`

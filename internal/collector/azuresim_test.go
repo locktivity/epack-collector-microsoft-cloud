@@ -42,6 +42,7 @@ func (s *entraSim) azure() []collectortest.Response {
 		collectortest.Response{URL: kitRoleAssignmentsURL, Body: armList(s.cloudRoleAssignments())},
 		collectortest.Response{URL: nsgURL, Body: armList(s.securityGroups())},
 	)
+	out = append(out, kitRoleDefinitionResponses(s.otherCloudRoles())...)
 	var accounts []any
 	for _, st := range s.r.Storage {
 		account := s.storageAccount(st)
@@ -67,6 +68,22 @@ func armList(items []any) string {
 		items = []any{}
 	}
 	return kitJSON(map[string]any{"value": items})
+}
+
+// otherCloudRoles names the roster's Azure roles, by ID, that the kit's own
+// answers don't define.
+func (s *entraSim) otherCloudRoles() map[string]string {
+	var roleIDs map[string]string
+	if _, err := s.r.Extra.Get("cloud_role_ids", &roleIDs); err != nil {
+		panic(err)
+	}
+	out := map[string]string{}
+	for name, id := range roleIDs {
+		if fakeAzureRoles[id] == "" {
+			out[id] = name
+		}
+	}
+	return out
 }
 
 // cloudRoleAssignments lists the assignments that apply to the

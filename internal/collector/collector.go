@@ -33,6 +33,7 @@ type ARMAPI interface {
 	DefenderSecureScore(context.Context, string) (*microsoft.ARMSecureScore, error)
 	DefenderAssessments(context.Context, string) ([]microsoft.SecurityAssessment, error)
 	RoleAssignments(context.Context, string) ([]microsoft.ARMRoleAssignment, error)
+	RoleDefinition(ctx context.Context, subscriptionID, roleID string) (*microsoft.ARMRoleDefinition, error)
 	PolicyAssignments(context.Context, string) ([]microsoft.PolicyAssignment, error)
 	PolicyStateSummary(context.Context, string) (*microsoft.PolicyStateSummaryResult, error)
 	StorageAccounts(context.Context, string) ([]microsoft.StorageAccount, error)
@@ -107,7 +108,7 @@ func (c *Collector) Collect(ctx context.Context, level componentsdk.Level) (*Res
 
 	diagnostics := NewDiagnostics()
 	entra := c.collectEntra(ctx, level, org, &diagnostics)
-	azure := c.collectAzure(ctx, level, &diagnostics)
+	azure := c.collectAzure(ctx, level, entra.principals, &diagnostics)
 	entra.Diagnostics = diagnostics
 	azure.Diagnostics = diagnostics
 

@@ -5,17 +5,24 @@ import "github.com/locktivity/epack-collector-microsoft-cloud/internal/microsoft
 const SchemaVersion = "1.0.0"
 
 type EntraArtifact struct {
-	SchemaVersion     string             `json:"schema_version"`
-	CollectedAt       string             `json:"collected_at"`
-	CollectedAtLevel  string             `json:"collected_at_level"`
-	TenantID          string             `json:"tenant_id,omitempty"`
-	OrgDomain         string             `json:"org_domain"`
-	Posture           Posture            `json:"posture"`
-	Users             Users              `json:"users"`
-	Policy            *Policy            `json:"policy,omitempty"`
-	SecurityDefaults  *SecurityDefaults  `json:"security_defaults,omitempty"`
-	PrivilegedAccess  *PrivilegedAccess  `json:"privileged_access,omitempty"`
-	Apps              *Apps              `json:"apps,omitempty"`
+	SchemaVersion    string            `json:"schema_version"`
+	CollectedAt      string            `json:"collected_at"`
+	CollectedAtLevel string            `json:"collected_at_level"`
+	TenantID         string            `json:"tenant_id,omitempty"`
+	OrgDomain        string            `json:"org_domain"`
+	Posture          Posture           `json:"posture"`
+	Users            Users             `json:"users"`
+	Policy           *Policy           `json:"policy,omitempty"`
+	SecurityDefaults *SecurityDefaults `json:"security_defaults,omitempty"`
+	PrivilegedAccess *PrivilegedAccess `json:"privileged_access,omitempty"`
+	Apps             *Apps             `json:"apps,omitempty"`
+
+	// The lists of who has access, nil below the audit level and when the
+	// reads behind them failed.
+	DirectoryUsers          []DirectoryUser           `json:"directory_users,omitzero"`
+	RoleAssignments         []DirectoryRoleAssignment `json:"role_assignments,omitzero"`
+	EligibleRoleAssignments []DirectoryRoleAssignment `json:"eligible_role_assignments,omitzero"`
+
 	SecureScore       *SecureScore       `json:"secure_score,omitempty"`
 	DirectoryActivity *DirectoryActivity `json:"directory_activity,omitempty"`
 	SignInMonitoring  *SignInMonitoring  `json:"sign_in_monitoring,omitempty"`
@@ -23,6 +30,9 @@ type EntraArtifact struct {
 
 	// directory holds the users the access posture looks up by ID.
 	directory directory
+	// principals names the people and apps in the Azure role assignments, at
+	// the audit level.
+	principals directoryPrincipals
 	// elsewhere names the federated domains members and admins sign in
 	// through.
 	elsewhere signInElsewhere
@@ -223,6 +233,9 @@ type AzureAccount struct {
 	Network   *AzureNetwork   `json:"network,omitempty"`
 	Logging   *AzureLogging   `json:"logging,omitempty"`
 	Inventory *AzureInventory `json:"inventory,omitempty"`
+	// RoleAssignments is nil below the audit level and when the assignments
+	// could not be read.
+	RoleAssignments []AzureRoleAssignment `json:"role_assignments,omitzero"`
 
 	// unreadable is why the subscription itself could not be read, in which
 	// case the account carries only its ID, and nothing below the audit

@@ -2,7 +2,7 @@
 
 The Microsoft Cloud collector gathers Microsoft Entra ID and Azure security posture metrics for evidence packs. It is designed for continuous monitoring and posture drift detection across a Microsoft tenant and a configured set of Azure subscriptions.
 
-The collector emits aggregate evidence only. It does not emit usernames, email addresses, raw sign-in rows, resource names, raw tags, policy bodies, tokens, secrets, or credential values.
+By default the collector writes only aggregate evidence and names no one. The `audit` level adds lists of the tenant's users and of who has each Entra and Azure role. The collector never writes sign-in rows, raw tags, policy bodies, tokens, secrets, or credential values.
 
 ## Artifacts
 
@@ -48,14 +48,34 @@ The optional `level` config controls collection depth. Levels are cumulative.
 | Level | Adds | Does not emit |
 |-------|------|---------------|
 | `trust` | Tenant domain, MFA registration coverage, Conditional Access posture, security defaults, privileged role counts, app credential hygiene, identity secure score, Azure RBAC, Defender, Policy, storage, key vault, SQL, compute, backup, network, and logging posture. | Tenant and subscription IDs, usernames, emails, app names, resource names, sign-in rows, raw policy bodies. |
-| `audit` | Trust plus the tenant and subscription IDs, Azure resource inventory aggregates, and ownership tag coverage. | Raw resource names, raw tag values, resource IDs. |
-| `internal` | Audit plus aggregate Entra directory activity and sign-in monitoring counts for the last 7 days. | Raw audit events, raw sign-in rows, usernames, emails, IP addresses, device details. |
+| `audit` | Trust plus the tenant and subscription IDs, every user's sign-in name, account status and MFA registration, the Entra and Azure role assignments, Azure resource inventory aggregates, and ownership tag coverage. | Group members, last sign-in times, raw tag values, and resource names and IDs other than those in a role assignment's scope. |
+| `internal` | Audit plus aggregate Entra directory activity and sign-in monitoring counts for the last 7 days. | Raw audit events, raw sign-in rows, IP addresses, device details. |
 
 If `level` is omitted, the collector runs at `trust`.
 
 The detailed artifacts write `tenant_id` and each subscription's `account_id` from the `audit` level. At `trust`, `subscription_errors` and the warnings name a subscription by its place in `subscription_ids`, such as `subscription 2`. A subscription error then gives only the HTTP status and Azure's error code, and none of Azure's message, which can name the subscription, the tenant, the app, and resource groups.
 
 The normalized artifacts write the counts behind their percentages, the privileged and Global Administrator counts, each subscription's `account_id`, and the access posture's `scopes` from the `audit` level. At `trust`, flags such as `users_present` and `privileged_users_present` say whether each population has any members. A percentage over an empty population is `null`.
+
+## Users and Role Assignments
+
+From the `audit` level, a reviewer can see who has access. These lists need no permission beyond those a `trust` run uses.
+
+`directory_users` in the Entra artifact lists every user account, guests and disabled accounts included. Each row has the user's sign-in name, whether the account is enabled, whether it is a member or a guest, and whether the user has registered MFA and a phishing-resistant method. The MFA values come from Microsoft's registration report, which leaves out disabled accounts and users added since its last refresh. They are `null` for those users. A user whose domain is federated with another identity provider may use that provider's MFA, which the report doesn't show.
+
+`role_assignments` lists the Entra roles that users, groups and service principals have when the collector runs. `eligible_role_assignments` lists the roles they can activate in Privileged Identity Management, which needs Microsoft Entra ID P2 or Governance. Someone who has activated a role is in both lists. A role is marked privileged by the same rule as the privileged user counts, so Global Reader is not.
+
+`role_assignments` on each account in the Azure artifact lists the Azure roles assigned on the subscription, on the management groups above it, and on the resource groups and resources in it. The scope is the Azure resource ID the role is assigned on, so it can include a resource's name.
+
+Users are named by user principal name, and groups and apps by display name. Every role assignment also has the object ID, which finds the user, group or app in the Entra admin center when there is no name. The name is `null` in these cases:
+
+- The group has an Azure role or an eligible Entra role, but no active Entra role.
+- A managed identity has an Azure role.
+- The account was deleted after the role was assigned.
+
+The members of a group are not listed, so review the membership of each group that has a role. Azure roles that someone can activate in Privileged Identity Management are not listed until they are activated.
+
+When a name or a user's MFA registration could not be read, the rows are still written and the list gets a gap that says why.
 
 ## Choosing What to Collect
 
@@ -70,7 +90,7 @@ Without the key, the collector collects every kind. A kind left out of the list 
 
 ## Access Posture
 
-The access posture counts the people and service principals with an Azure role assignment on each configured subscription. The counts cover assignments on the subscription and on the management groups above it. Assignments on resource groups and resources are not read.
+The access posture counts the people and service principals with an Azure role assignment on each configured subscription. The counts cover assignments on the subscription, on the management groups above it, and on the resource groups and resources in it.
 
 People sign in to Azure through Microsoft Entra ID, so `sign_in.sso_configured` and `sso_required` are true in every subscription. No one can sign in to Azure without Entra ID, so the members' and admins' local values are false, 0, or null. MFA for Entra ID sign-ins is in `idp-posture`.
 
@@ -92,9 +112,9 @@ Microsoft offers the following through its API, and the collector does not read 
 
 - **Devices.** Intune managed devices and their compliance state, Entra registered and joined devices, and Defender for Endpoint machines with their sensor and antivirus health. The Intune API requires an Intune license. The collector writes no endpoint-posture file.
 - **Vulnerability findings.** Open vulnerabilities and their severity from Defender Vulnerability Management and Defender for Cloud, which come from the Defender API and Azure, outside these descriptions. The collector writes no vuln-scanning file. The Azure artifact's defender.unpatched_pct comes from the healthy or unhealthy status of Defender for Cloud's update and vulnerability assessments.
-- **Identity governance and privileged access.** Access reviews, entitlement management, privileged access for groups, lifecycle workflows and terms of use, and the assignment and eligibility schedules in Privileged Identity Management. Most need Microsoft Entra ID Governance or P2 licensing.
+- **Identity governance and privileged access.** Access reviews, entitlement management, privileged access for groups, lifecycle workflows and terms of use, and the assignment schedules, requests and approvals in Privileged Identity Management. Most need Microsoft Entra ID Governance or P2 licensing. The collector reads who is eligible for each Entra role.
 - **Tenant policies, groups and app permissions.** The authorization, authentication methods, cross-tenant access and consent policies, named locations and authentication strengths, groups and their members, the permissions granted to each application, administrative units, domains and federation. The collector reads the user, application and service principal lists, the conditional access policies, security defaults, role assignments and the authentication method registration report.
-- **Defender for Cloud, roles, policies and logs.** Which Defender for Cloud plans are on and its other settings, Defender XDR incidents and alerts, Identity Protection risk detections, role and policy definitions and assignments on scopes other than the subscription, policy compliance per resource, and the directory audit, provisioning and sign-in logs. The collector reads the secure scores, Defender for Cloud's assessments, and the subscription's role and policy assignments.
+- **Defender for Cloud, roles, policies and logs.** Which Defender for Cloud plans are on and its other settings, Defender XDR incidents and alerts, Identity Protection risk detections, what each Azure role allows, policy definitions, policy assignments on scopes other than the subscription, policy compliance per resource, and the directory audit, provisioning and sign-in logs. The collector reads the secure scores, Defender for Cloud's assessments, and the subscription's role and policy assignments.
 - **Azure resource settings.** Each SQL server's auditing, firewall and threat protection settings, storage accounts' service and network settings, Key Vault access policies and contents, virtual networks, firewalls and private endpoints, virtual machine extensions and disks, and backup configuration. The collector lists these resources with the settings its cloud-posture and access-posture fields need.
 - **Other databases and Microsoft 365 settings.** Azure Database for PostgreSQL, MySQL and Cosmos DB, Exchange, SharePoint and Teams admin settings, Purview compliance, External ID user flows, and partner delegated admin relationships. The collector reads Azure SQL only among databases.
 
@@ -137,14 +157,14 @@ Conditional Access policies combine. `mfa_required` is true when the enabled pol
 
 ## Privacy Boundary
 
-The collector is built around aggregate posture evidence. It intentionally avoids:
+At `trust`, the collector writes no usernames, email addresses, group names, app names or Azure resource names. From the `audit` level it writes the names in the [user and role lists](#users-and-role-assignments), and Azure resource names only in a role assignment's scope.
 
-- Usernames and email addresses.
-- Per-user sign-in event rows.
+The collector does not write these at any level:
+
+- Per-user sign-in times and sign-in event rows.
 - IP addresses and device identifiers.
-- Application display names.
-- Azure resource names and raw tags.
+- Raw tags.
 - Policy bodies and customer-authored policy text.
 - Tokens, secrets, private keys, password hashes, and credential values.
 
-Subscription IDs and tenant IDs are emitted because they identify the scoped Microsoft environment for the evidence pack.
+Subscription IDs and tenant IDs are written from the `audit` level, because they identify the Microsoft environment the evidence pack covers.

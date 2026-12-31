@@ -44,9 +44,13 @@ func testRoleDefinitions() []microsoft.UnifiedRoleDefinition {
 		if role.readOnly {
 			action = "microsoft.directory/users/authenticationMethods/standard/restrictedRead"
 		}
-		out = append(out, roleDefinition(id, &role.privileged, action))
+		definition := roleDefinition(id, &role.privileged, action)
+		definition.DisplayName = role.name
+		out = append(out, definition)
 	}
-	return append(out, roleDefinition("not-privileged", new(bool), "microsoft.directory/users/basic/update"))
+	other := roleDefinition("not-privileged", new(bool), "microsoft.directory/users/basic/update")
+	other.DisplayName = "Printer Administrator"
+	return append(out, other)
 }
 
 func roleDefinition(id string, privileged *bool, actions ...string) microsoft.UnifiedRoleDefinition {

@@ -164,6 +164,282 @@
       "x-epack-summary": "Enterprise apps and the credentials on app registrations and enterprise apps.",
       "x-epack-topic": "identity_access"
     },
+    "directory_users": {
+      "type": "array",
+      "x-epack-level": "audit",
+      "x-epack-label": "Users",
+      "x-epack-summary": "Every user account in the directory, guests and disabled accounts included, with its status and MFA registration.",
+      "x-epack-topic": "identity_access",
+      "x-epack-source": "https://learn.microsoft.com/en-us/graph/api/user-list",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user_principal_name",
+          "enabled",
+          "user_type",
+          "mfa_registered",
+          "phishing_resistant_registered"
+        ],
+        "properties": {
+          "user_principal_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-epack-label": "Sign-in name",
+            "x-epack-summary": "The user principal name, which the user signs in with. A guest's holds the address they were invited with, followed by #EXT#.",
+            "x-epack-kind": "identifier",
+            "x-epack-topic": "context",
+            "x-epack-personal": true
+          },
+          "enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "x-epack-label": "Account enabled",
+            "x-epack-summary": "Whether the account can sign in.",
+            "x-epack-method": "Reads the user's accountEnabled.",
+            "x-epack-kind": "status",
+            "x-epack-on": "Enabled",
+            "x-epack-off": "Disabled",
+            "x-epack-topic": "identity_access"
+          },
+          "user_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-epack-label": "User type",
+            "x-epack-summary": "member or guest. It is empty for an older account that Microsoft gives no type.",
+            "x-epack-method": "Reads the user's userType.",
+            "x-epack-kind": "text",
+            "x-epack-topic": "identity_access"
+          },
+          "mfa_registered": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "x-epack-label": "MFA registered",
+            "x-epack-summary": "Whether the user has registered an MFA method with Microsoft. A user who signs in through another identity provider may use that provider's MFA instead.",
+            "x-epack-method": "Reads isMfaRegistered for the user in the userRegistrationDetails report.",
+            "x-epack-kind": "status",
+            "x-epack-on": "Registered",
+            "x-epack-off": "Not registered",
+            "x-epack-topic": "identity_access",
+            "x-epack-source": "https://learn.microsoft.com/en-us/graph/api/resources/userregistrationdetails",
+            "x-epack-null": "Microsoft's MFA registration report doesn't list the user. It leaves out disabled accounts, and a new user appears after its next refresh."
+          },
+          "phishing_resistant_registered": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "x-epack-label": "Phishing-resistant MFA registered",
+            "x-epack-summary": "Whether the user has registered a passkey, FIDO2 security key, Windows Hello for Business or certificate.",
+            "x-epack-method": "Looks for a FIDO2 key, passkey, Windows Hello for Business or certificate in the user's methodsRegistered in the userRegistrationDetails report.",
+            "x-epack-kind": "status",
+            "x-epack-on": "Registered",
+            "x-epack-off": "Not registered",
+            "x-epack-topic": "identity_access",
+            "x-epack-source": "https://learn.microsoft.com/en-us/graph/api/resources/userregistrationdetails",
+            "x-epack-null": "Microsoft's MFA registration report doesn't list the user. It leaves out disabled accounts, and a new user appears after its next refresh."
+          }
+        }
+      }
+    },
+    "role_assignments": {
+      "type": "array",
+      "x-epack-level": "audit",
+      "x-epack-label": "Directory role assignments",
+      "x-epack-summary": "The Entra roles that users, groups and service principals have now, including a role someone has activated in Privileged Identity Management. Members of a group are not listed.",
+      "x-epack-topic": "identity_access",
+      "x-epack-source": "https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_name",
+          "role_id",
+          "privileged",
+          "principal_name",
+          "principal_id",
+          "principal_type",
+          "scope"
+        ],
+        "properties": {
+          "role_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-epack-label": "Role",
+            "x-epack-summary": "Name of the directory role, such as Global Administrator.",
+            "x-epack-method": "Finds the role in Microsoft Graph's role definitions and reads its displayName.",
+            "x-epack-kind": "identifier",
+            "x-epack-topic": "identity_access",
+            "x-epack-source": "https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference"
+          },
+          "role_id": {
+            "type": "string",
+            "x-epack-label": "Role ID",
+            "x-epack-summary": "ID of the directory role. A built-in role has the same ID in every tenant.",
+            "x-epack-kind": "identifier",
+            "x-epack-topic": "context"
+          },
+          "privileged": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "x-epack-label": "Privileged",
+            "x-epack-summary": "Whether Microsoft marks the role privileged and it can change something. Roles that only read, such as Global Reader, are not counted as privileged.",
+            "x-epack-method": "Reads whether Microsoft Graph lists the role for the filter isPrivileged eq true, and whether any directory action it allows does more than read.",
+            "x-epack-kind": "status",
+            "x-epack-on": "Yes",
+            "x-epack-off": "No",
+            "x-epack-topic": "identity_access",
+            "x-epack-source": "https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference"
+          },
+          "principal_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-epack-label": "Assigned to",
+            "x-epack-summary": "Sign-in name of the user, or display name of the group or service principal. It is empty when Microsoft returns no details, as for a deleted account.",
+            "x-epack-kind": "identifier",
+            "x-epack-topic": "context",
+            "x-epack-personal": true
+          },
+          "principal_id": {
+            "type": "string",
+            "x-epack-label": "Assigned to (ID)",
+            "x-epack-summary": "Object ID of the user, group or service principal.",
+            "x-epack-kind": "identifier",
+            "x-epack-topic": "context"
+          },
+          "principal_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-epack-label": "Assigned to (type)",
+            "x-epack-summary": "user, group or service_principal. It is empty when principal_name is.",
+            "x-epack-kind": "text",
+            "x-epack-topic": "identity_access"
+          },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-epack-label": "Scope",
+            "x-epack-summary": "Where the role applies: / for the whole directory, or the path of an administrative unit or app.",
+            "x-epack-method": "Reads the assignment's directoryScopeId, or its appScopeId when it has none.",
+            "x-epack-kind": "identifier",
+            "x-epack-topic": "identity_access"
+          }
+        }
+      }
+    },
+    "eligible_role_assignments": {
+      "type": "array",
+      "x-epack-level": "audit",
+      "x-epack-label": "Eligible directory roles",
+      "x-epack-summary": "The Entra roles that users and groups can activate in Privileged Identity Management. A role that is also in the directory role assignments was active when the collector ran.",
+      "x-epack-topic": "identity_access",
+      "x-epack-source": "https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_name",
+          "role_id",
+          "privileged",
+          "principal_name",
+          "principal_id",
+          "principal_type",
+          "scope"
+        ],
+        "properties": {
+          "role_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-epack-label": "Role",
+            "x-epack-summary": "Name of the directory role, such as Global Administrator.",
+            "x-epack-method": "Finds the role in Microsoft Graph's role definitions and reads its displayName.",
+            "x-epack-kind": "identifier",
+            "x-epack-topic": "identity_access",
+            "x-epack-source": "https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference"
+          },
+          "role_id": {
+            "type": "string",
+            "x-epack-label": "Role ID",
+            "x-epack-summary": "ID of the directory role. A built-in role has the same ID in every tenant.",
+            "x-epack-kind": "identifier",
+            "x-epack-topic": "context"
+          },
+          "privileged": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "x-epack-label": "Privileged",
+            "x-epack-summary": "Whether Microsoft marks the role privileged and it can change something. Roles that only read, such as Global Reader, are not counted as privileged.",
+            "x-epack-method": "Reads whether Microsoft Graph lists the role for the filter isPrivileged eq true, and whether any directory action it allows does more than read.",
+            "x-epack-kind": "status",
+            "x-epack-on": "Yes",
+            "x-epack-off": "No",
+            "x-epack-topic": "identity_access",
+            "x-epack-source": "https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference"
+          },
+          "principal_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-epack-label": "Assigned to",
+            "x-epack-summary": "Sign-in name of the user. It is empty for a group, unless the group also has an active directory role.",
+            "x-epack-kind": "identifier",
+            "x-epack-topic": "context",
+            "x-epack-personal": true
+          },
+          "principal_id": {
+            "type": "string",
+            "x-epack-label": "Assigned to (ID)",
+            "x-epack-summary": "Object ID of the user, group or service principal.",
+            "x-epack-kind": "identifier",
+            "x-epack-topic": "context"
+          },
+          "principal_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-epack-label": "Assigned to (type)",
+            "x-epack-summary": "user, or group when the group also has an active directory role. It is empty when principal_name is.",
+            "x-epack-kind": "text",
+            "x-epack-topic": "identity_access"
+          },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-epack-label": "Scope",
+            "x-epack-summary": "Where the role applies: / for the whole directory, or the path of an administrative unit or app.",
+            "x-epack-method": "Reads the assignment's directoryScopeId, or its appScopeId when it has none.",
+            "x-epack-kind": "identifier",
+            "x-epack-topic": "identity_access"
+          }
+        }
+      }
+    },
     "secure_score": {
       "type": "object",
       "additionalProperties": false,

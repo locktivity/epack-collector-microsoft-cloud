@@ -36,6 +36,7 @@ var kitOperations = []string{
 	"arm.defender.secure_score.get",
 	"arm.defender.assessments.list",
 	"arm.role_assignments.list",
+	"arm.role_definitions.get",
 	"arm.policy.assignments.list",
 	"arm.policy.states.summarize",
 	"arm.storage.accounts.list",
@@ -468,6 +469,7 @@ func kitWaivers() []collectortest.Waiver {
 		{Check: collectortest.WaiveIgnore, Subject: azurePath + " /diagnostics", Reason: diagnostics, Expires: kitWaiverExpires},
 		{Check: collectortest.WaiveRecording, Subject: "microsoft-cloud", Reason: "The sandbox recording replays in the simulator's contract test alone. Its sign-in answers can't be replayed through the kit: the recorder scrubs the access token to a value that is not a JWT, which the collector requires, and the token request URL it keeps matches the kit's own.", Expires: kitWaiverExpires},
 		{Check: collectortest.WaiveInsensitive, Subject: "login.token.create", Reason: "This call is the sign-in. Its answer decides only whether the run starts and which token later calls send, so no value in the artifacts changes with it.", Expires: kitWaiverExpires},
+		{Check: collectortest.WaiveInsensitive, Subject: "arm.role_definitions.get", Reason: "The collector reads only the role's name from this answer. The check changes numbers, booleans and lists, so it can't change the name. TestAzureRoleNames and TestARMRoleDefinition cover the name, a failed read and an answer without one.", Expires: kitWaiverExpires},
 	}
 }
 

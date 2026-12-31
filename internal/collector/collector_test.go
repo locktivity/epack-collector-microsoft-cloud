@@ -17,6 +17,7 @@ import (
 type fakeGraph struct {
 	org                  *microsoft.Organization
 	users                []microsoft.User
+	usersErr             error
 	signInUsers          []microsoft.User
 	registrations        []microsoft.UserRegistrationDetail
 	regErr               error
@@ -55,6 +56,8 @@ type fakeARM struct {
 	defenderAssessmentErrs   map[string]error
 	roleAssignments          map[string][]microsoft.ARMRoleAssignment
 	roleAssignmentErrs       map[string]error
+	roleDefinitionErrs       map[string]error
+	roleDefinitionReads      []string
 	policyAssignments        map[string][]microsoft.PolicyAssignment
 	policyAssignmentErrs     map[string]error
 	policyStateSummaries     map[string]*microsoft.PolicyStateSummaryResult
@@ -100,10 +103,10 @@ func fakeGraphClient() *fakeGraph {
 			},
 		},
 		users: []microsoft.User{
-			{ID: "u1", AccountEnabled: &enabled, UserType: "Member"},
-			{ID: "u2", AccountEnabled: &enabled, UserType: "Member"},
-			{ID: "u3", AccountEnabled: &enabled, UserType: "Guest"},
-			{ID: "u4", AccountEnabled: &disabled, UserType: "Member"},
+			{ID: "u1", AccountEnabled: &enabled, UserType: "Member", UserPrincipalName: "ada@contoso.com"},
+			{ID: "u2", AccountEnabled: &enabled, UserType: "Member", UserPrincipalName: "grace@contoso.com"},
+			{ID: "u3", AccountEnabled: &enabled, UserType: "Guest", UserPrincipalName: "guest_example.com#EXT#@contoso.onmicrosoft.com"},
+			{ID: "u4", AccountEnabled: &disabled, UserType: "Member", UserPrincipalName: "alan@contoso.com"},
 		},
 		signInUsers: []microsoft.User{
 			{ID: "u1", AccountEnabled: &enabled, UserType: "Member", SignInActivity: &microsoft.SignInActivity{LastSuccessfulSignInDateTime: "2026-05-20T00:00:00Z"}},
@@ -121,29 +124,29 @@ func fakeGraphClient() *fakeGraph {
 		},
 		securityDefaults: &microsoft.IdentitySecurityDefaultsEnforcementPolicy{IsEnabled: false},
 		roleAssignments: []microsoft.UnifiedRoleAssignment{
-			{ID: "ra1", PrincipalID: "u1", RoleDefinitionID: globalAdministratorTemplateID},
-			{ID: "ra2", PrincipalID: "u2", RoleDefinitionID: "194ae4cb-b126-40b2-bd5b-6091b380977d"},
-			{ID: "ra3", PrincipalID: "u3", RoleDefinitionID: "9b895d92-2cd3-44c7-9d02-a6ac2d5ea5c3"},
-			{ID: "ra4", PrincipalID: "u1", RoleDefinitionID: "not-privileged"},
+			{ID: "ra1", PrincipalID: "u1", RoleDefinitionID: globalAdministratorTemplateID, DirectoryScopeID: "/", Principal: fakeUserPrincipal("u1", "ada@contoso.com")},
+			{ID: "ra2", PrincipalID: "u2", RoleDefinitionID: "194ae4cb-b126-40b2-bd5b-6091b380977d", DirectoryScopeID: "/", Principal: fakeUserPrincipal("u2", "grace@contoso.com")},
+			{ID: "ra3", PrincipalID: "u3", RoleDefinitionID: "9b895d92-2cd3-44c7-9d02-a6ac2d5ea5c3", DirectoryScopeID: "/", Principal: fakeUserPrincipal("u3", "guest_example.com#EXT#@contoso.onmicrosoft.com")},
+			{ID: "ra4", PrincipalID: "u1", RoleDefinitionID: "not-privileged", DirectoryScopeID: "/administrativeUnits/au1", Principal: fakeUserPrincipal("u1", "ada@contoso.com")},
 		},
 		roleDefinitions: testRoleDefinitions(),
 		roleSchedules: []microsoft.UnifiedRoleEligibilitySchedule{
-			{ID: "rs1", PrincipalID: "u2", RoleDefinitionID: "194ae4cb-b126-40b2-bd5b-6091b380977d", RoleDefinition: &microsoft.UnifiedRoleDefinition{TemplateID: "194ae4cb-b126-40b2-bd5b-6091b380977d"}},
-			{ID: "rs2", PrincipalID: "u1", RoleDefinitionID: "not-privileged", RoleDefinition: &microsoft.UnifiedRoleDefinition{TemplateID: "not-privileged"}},
+			{ID: "rs1", PrincipalID: "u2", RoleDefinitionID: "194ae4cb-b126-40b2-bd5b-6091b380977d", DirectoryScopeID: "/", RoleDefinition: &microsoft.UnifiedRoleDefinition{TemplateID: "194ae4cb-b126-40b2-bd5b-6091b380977d"}},
+			{ID: "rs2", PrincipalID: "u1", RoleDefinitionID: "not-privileged", DirectoryScopeID: "/", RoleDefinition: &microsoft.UnifiedRoleDefinition{TemplateID: "not-privileged"}},
 		},
 		servicePrincipals: []microsoft.ServicePrincipal{
 			{
-				ID: "sp1", AppID: kitClientAppID1, AccountEnabled: &enabled, AppRoleAssignmentRequired: &enabled, PreferredSingleSignOnMode: "saml", ServicePrincipalType: "Application",
+				ID: "sp1", AppID: kitClientAppID1, DisplayName: "Payroll", AccountEnabled: &enabled, AppRoleAssignmentRequired: &enabled, PreferredSingleSignOnMode: "saml", ServicePrincipalType: "Application",
 				PasswordCredentials: []microsoft.PasswordCredential{{KeyID: "sp-p1", StartDateTime: "2025-05-01T00:00:00Z", EndDateTime: "2026-06-01T00:00:00Z"}},
 				KeyCredentials:      []microsoft.KeyCredential{},
 			},
 			{
-				ID: "sp2", AppID: kitClientAppID2, AccountEnabled: &enabled, AppRoleAssignmentRequired: &disabled, PreferredSingleSignOnMode: "oidc", ServicePrincipalType: "Application",
+				ID: "sp2", AppID: kitClientAppID2, DisplayName: "Backup agent", AccountEnabled: &enabled, AppRoleAssignmentRequired: &disabled, PreferredSingleSignOnMode: "oidc", ServicePrincipalType: "Application",
 				PasswordCredentials: []microsoft.PasswordCredential{},
 				KeyCredentials:      []microsoft.KeyCredential{{KeyID: "sp-k1", StartDateTime: "2025-05-01T00:00:00Z", EndDateTime: "2026-05-01T00:00:00Z"}},
 			},
 			{
-				ID: "sp3", AppID: kitClientAppID3, AccountEnabled: &disabled, AppRoleAssignmentRequired: &enabled, PreferredSingleSignOnMode: "saml", ServicePrincipalType: "Application",
+				ID: "sp3", AppID: kitClientAppID3, DisplayName: "sp3", AccountEnabled: &disabled, AppRoleAssignmentRequired: &enabled, PreferredSingleSignOnMode: "saml", ServicePrincipalType: "Application",
 				PasswordCredentials: []microsoft.PasswordCredential{}, KeyCredentials: []microsoft.KeyCredential{},
 			},
 		},
@@ -613,7 +616,7 @@ func (f *fakeGraph) Organization(context.Context) (*microsoft.Organization, erro
 }
 
 func (f *fakeGraph) Users(context.Context) ([]microsoft.User, error) {
-	return f.users, nil
+	return f.users, f.usersErr
 }
 
 func (f *fakeGraph) UsersWithSignInActivity(context.Context) ([]microsoft.User, error) {
@@ -701,6 +704,23 @@ func (f *fakeARM) RoleAssignments(_ context.Context, subscriptionID string) ([]m
 		return nil, err
 	}
 	return f.roleAssignments[subscriptionID], nil
+}
+
+// fakeAzureRoles are the names of the Azure roles the fixtures assign.
+var fakeAzureRoles = map[string]string{
+	azureOwnerRoleDefinitionID:                   "Owner",
+	azureContributorRoleDefinitionID:             "Contributor",
+	azureReaderRoleDefinitionID:                  "Reader",
+	azureUserAccessAdministratorRoleDefinitionID: "User Access Administrator",
+	azureRBACAdministratorRoleDefinitionID:       "Role Based Access Control Administrator",
+}
+
+func (f *fakeARM) RoleDefinition(_ context.Context, _, roleID string) (*microsoft.ARMRoleDefinition, error) {
+	f.roleDefinitionReads = append(f.roleDefinitionReads, roleID)
+	if err := f.roleDefinitionErrs[roleID]; err != nil {
+		return nil, err
+	}
+	return &microsoft.ARMRoleDefinition{Name: roleID, Properties: microsoft.ARMRoleDefinitionProperties{RoleName: fakeAzureRoles[roleID]}}, nil
 }
 
 func (f *fakeARM) PolicyAssignments(_ context.Context, subscriptionID string) ([]microsoft.PolicyAssignment, error) {
@@ -1129,6 +1149,10 @@ const (
 )
 
 const azureReaderRoleDefinitionID = "acdd72a7-3385-48ef-bd42-f606fba81ae7"
+
+func fakeUserPrincipal(id, name string) *microsoft.DirectoryPrincipal {
+	return &microsoft.DirectoryPrincipal{ODataType: "#microsoft.graph.user", ID: id, DisplayName: id, UserPrincipalName: name}
+}
 
 // fakeRoleAssignment is an Azure role assignment on the subscription, with
 // the role definition's full resource ID.

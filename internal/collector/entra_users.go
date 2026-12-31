@@ -21,7 +21,8 @@ func (c *Collector) collectEntra(ctx context.Context, level componentsdk.Level, 
 		CollectedAtLevel: string(level),
 		OrgDomain:        org.PrimaryDomain(),
 	}
-	if level.AtLeast(componentsdk.LevelAudit) {
+	audit := level.AtLeast(componentsdk.LevelAudit)
+	if audit {
 		artifact.TenantID = org.ID
 	}
 
@@ -88,9 +89,14 @@ func (c *Collector) collectEntra(ctx context.Context, level componentsdk.Level, 
 	assignments, assignmentsMiss := c.roleAssignments(ctx, diagnostics)
 	roles := roleAssignmentList{assignments: assignments, miss: assignmentsMiss}
 	definitions, definitionsMiss := c.roleDefinitions(ctx, diagnostics)
-	artifact.PrivilegedAccess = c.collectPrivilegedAccess(ctx, diagnostics, privilegedSources{
+	var schedules []microsoft.UnifiedRoleEligibilitySchedule
+	var schedulesMiss *missing
+	if audit || firstMissing(assignmentsMiss, definitionsMiss, usersMiss) == nil {
+		schedules, schedulesMiss = c.roleEligibilitySchedules(ctx, diagnostics)
+	}
+	artifact.PrivilegedAccess = c.collectPrivilegedAccess(privilegedSources{
 		roles:             roles,
-		definitions:       definitions,
+		definitions:       definitions.privileged,
 		definitionsMiss:   definitionsMiss,
 		users:             users,
 		usersMiss:         usersMiss,
@@ -98,6 +104,8 @@ func (c *Collector) collectEntra(ctx context.Context, level componentsdk.Level, 
 		signInMiss:        signInMiss,
 		registrations:     registrations,
 		registrationsMiss: registrationsMiss,
+		schedules:         schedules,
+		schedulesMiss:     schedulesMiss,
 	})
 	artifact.Policy, artifact.SecurityDefaults = c.collectPolicy(ctx, diagnostics, summary.EnabledMemberIDs, membersMiss, roles, artifact.PrivilegedAccess)
 	artifact.elsewhere = signsInElsewhere(org, users, summary.EnabledMemberIDs, artifact.PrivilegedAccess)
@@ -105,6 +113,22 @@ func (c *Collector) collectEntra(ctx context.Context, level componentsdk.Level, 
 	artifact.Apps, appCreds = c.collectApps(ctx, diagnostics)
 	if artifact.Apps != nil {
 		artifact.Posture.SSOCoverage = artifact.Apps.SSOCoveragePct
+	}
+	if audit {
+		artifact.principals = newDirectoryPrincipals(users, usersMiss, appCreds, assignments)
+		if usersMiss == nil {
+			artifact.DirectoryUsers = c.directoryUsers(users, registrations, registrationsMiss)
+		}
+		c.gaps.leaveOut(entraPath, usersMiss, "/directory_users")
+		activeMiss, eligibleMiss := firstMissing(assignmentsMiss, definitionsMiss), firstMissing(schedulesMiss, definitionsMiss)
+		if activeMiss == nil {
+			artifact.RoleAssignments = c.directoryRoleRows(activeRoles(assignments), definitions, artifact.principals, "/role_assignments")
+		}
+		if eligibleMiss == nil {
+			artifact.EligibleRoleAssignments = c.directoryRoleRows(eligibleRoles(schedules), definitions, artifact.principals, "/eligible_role_assignments")
+		}
+		c.gaps.leaveOut(entraPath, activeMiss, "/role_assignments")
+		c.gaps.leaveOut(entraPath, eligibleMiss, "/eligible_role_assignments")
 	}
 	artifact.SecureScore = c.collectSecureScore(ctx, diagnostics)
 	artifact.DirectoryActivity = c.collectDirectoryActivity(ctx, level, diagnostics)

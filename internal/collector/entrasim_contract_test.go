@@ -58,12 +58,18 @@ var simContractOptions = collectortest.CompareOptions{
 // simContractKnown lists the ways the simulator is known to differ from
 // the recording, as each difference's String, with why it is left.
 var simContractKnown = map[string]string{
-	"GET graph.microsoft.com/v1.0/reports/authenticationMethods/userRegistrationDetails value[].methodsRegistered[]: values (recorded softwareOneTimePasscode, simulated microsoftAuthenticatorPush)":                                           simAuthenticatorOTP,
-	"GET graph.microsoft.com/v1.0/reports/authenticationMethods/userRegistrationDetails value[].systemPreferredAuthenticationMethods[]: values (recorded SoftwareOTP, simulated Push)":                                                          simAuthenticatorOTP,
-	"GET graph.microsoft.com/v1.0/reports/authenticationMethods/userRegistrationDetails value[].userPreferredMethodForSecondaryAuthentication: values (recorded oath, simulated push)":                                                          simAuthenticatorOTP,
-	"GET graph.microsoft.com/v1.0/roleManagement/directory/roleDefinitions?$filter=isPrivileged eq false&$select=id,templateId,isPrivileged,rolePermissions value[]: missing (recorded object, simulated nothing)":                              "The roster names no role Microsoft leaves unprivileged.",
-	"GET graph.microsoft.com/v1.0/roleManagement/directory/roleDefinitions?$filter=isPrivileged eq true&$select=id,templateId,isPrivileged,rolePermissions value[].rolePermissions[].condition: type (recorded null or string, simulated null)": "Only built-in roles the roster doesn't name scope a permission with a condition.",
+	"GET graph.microsoft.com/v1.0/reports/authenticationMethods/userRegistrationDetails value[].methodsRegistered[]: values (recorded softwareOneTimePasscode, simulated microsoftAuthenticatorPush)":                                                                                                    simAuthenticatorOTP,
+	"GET graph.microsoft.com/v1.0/reports/authenticationMethods/userRegistrationDetails value[].systemPreferredAuthenticationMethods[]: values (recorded SoftwareOTP, simulated Push)":                                                                                                                   simAuthenticatorOTP,
+	"GET graph.microsoft.com/v1.0/reports/authenticationMethods/userRegistrationDetails value[].userPreferredMethodForSecondaryAuthentication: values (recorded oath, simulated push)":                                                                                                                   simAuthenticatorOTP,
+	"GET graph.microsoft.com/v1.0/roleManagement/directory/roleDefinitions?$filter=isPrivileged eq false&$select=id,templateId,isPrivileged,rolePermissions: only recorded (recorded 200, simulated nothing)":                                                                                            simBeforeDisplayName,
+	"GET graph.microsoft.com/v1.0/roleManagement/directory/roleDefinitions?$filter=isPrivileged eq true&$select=id,templateId,isPrivileged,rolePermissions: only recorded (recorded 200, simulated nothing)":                                                                                             simBeforeDisplayName,
+	"GET graph.microsoft.com/v1.0/servicePrincipals?$filter=servicePrincipalType eq 'Application'&$select=id,appId,accountEnabled,appRoleAssignmentRequired,preferredSingleSignOnMode,servicePrincipalType,passwordCredentials,keyCredentials&$top=999: only recorded (recorded 200, simulated nothing)": simBeforeDisplayName,
 }
+
+// simBeforeDisplayName is why the recording's answers to these calls aren't
+// compared: the collector now selects displayName as well, and the next
+// recording has those calls.
+const simBeforeDisplayName = "The recording was made before the collector selected displayName."
 
 // simAuthenticatorOTP is why the registration report's methods differ: the
 // tenant's break-glass account and creator registered Microsoft
@@ -74,11 +80,7 @@ const simAuthenticatorOTP = "The break-glass account and the creator registered 
 // simContractUncounted lists the calls whose item counts are left out of
 // the comparison, with why. Their lists hold Microsoft's own entries, whose
 // number Microsoft decides, besides the roster's.
-var simContractUncounted = map[string]string{
-	"GET graph.microsoft.com/v1.0/roleManagement/directory/roleDefinitions?$filter=isPrivileged eq true&$select=id,templateId,isPrivileged,rolePermissions":                                                                                             "Graph lists every built-in role, and the simulator the roles the roster names.",
-	"GET graph.microsoft.com/v1.0/roleManagement/directory/roleDefinitions?$filter=isPrivileged eq false&$select=id,templateId,isPrivileged,rolePermissions":                                                                                            "Graph lists every built-in role, and the simulator the roles the roster names.",
-	"GET graph.microsoft.com/v1.0/servicePrincipals?$filter=servicePrincipalType eq 'Application'&$select=id,appId,accountEnabled,appRoleAssignmentRequired,preferredSingleSignOnMode,servicePrincipalType,passwordCredentials,keyCredentials&$top=999": "Graph lists Microsoft's own enterprise apps besides the sandbox's four.",
-}
+var simContractUncounted = map[string]string{}
 
 // TestSimulatorMatchesRecording compares the simulator's answers for the
 // sandbox roster with a recording of the sandbox, so the simulator cannot

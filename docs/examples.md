@@ -69,9 +69,9 @@ collectors:
       - ACTIONS_ID_TOKEN_REQUEST_TOKEN
 ```
 
-## Audit-Level Azure Inventory
+## Audit-Level Access Review and Azure Inventory
 
-Use `audit` when you need ownership-tag and resource-inventory aggregates for Azure posture drift detection.
+Use `audit` to review who has access to the tenant and its subscriptions, and to see resource inventory and ownership tag coverage.
 
 ```yaml
 collectors:
@@ -88,13 +88,51 @@ collectors:
       - AZURE_CLIENT_SECRET
 ```
 
-Abbreviated Azure inventory output:
+Abbreviated Entra output:
+
+```json
+{
+  "directory_users": [
+    {
+      "user_principal_name": "ada@example.com",
+      "enabled": true,
+      "user_type": "member",
+      "mfa_registered": true,
+      "phishing_resistant_registered": false
+    }
+  ],
+  "role_assignments": [
+    {
+      "role_name": "Global Administrator",
+      "role_id": "62e90394-69f5-4237-9190-012177145e10",
+      "privileged": true,
+      "principal_name": "ada@example.com",
+      "principal_id": "33333333-3333-3333-3333-333333333333",
+      "principal_type": "user",
+      "scope": "/"
+    }
+  ],
+  "eligible_role_assignments": []
+}
+```
+
+Abbreviated Azure output:
 
 ```json
 {
   "accounts": [
     {
       "account_id": "22222222-2222-2222-2222-222222222222",
+      "role_assignments": [
+        {
+          "role_name": "Owner",
+          "role_id": "8e3af657-a8ff-443c-a75c-2fe8c4bcb635",
+          "principal_name": "ada@example.com",
+          "principal_id": "33333333-3333-3333-3333-333333333333",
+          "principal_type": "user",
+          "scope": "/subscriptions/22222222-2222-2222-2222-222222222222"
+        }
+      ],
       "inventory": {
         "resources_count": 128,
         "resource_groups_count": 12,
@@ -114,7 +152,7 @@ Abbreviated Azure inventory output:
 }
 ```
 
-The inventory output contains resource types and counts only. It does not emit resource names, resource IDs, or raw tags.
+`inventory` contains resource types and counts only. Resource names and IDs appear only in the scope of a role assignment.
 
 ## Internal-Level Monitoring
 

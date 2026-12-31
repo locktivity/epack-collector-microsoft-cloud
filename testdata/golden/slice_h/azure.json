@@ -102,7 +102,65 @@
             "count": 1
           }
         ]
-      }
+      },
+      "role_assignments": [
+        {
+          "role_name": "Contributor",
+          "role_id": "b24988ac-6180-42a0-ab88-20f7382dd24c",
+          "principal_name": "guest_example.com#EXT#@contoso.onmicrosoft.com",
+          "principal_id": "u3",
+          "principal_type": "user",
+          "scope": "/subscriptions/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        },
+        {
+          "role_name": "Owner",
+          "role_id": "8e3af657-a8ff-443c-a75c-2fe8c4bcb635",
+          "principal_name": "Payroll",
+          "principal_id": "sp1",
+          "principal_type": "service_principal",
+          "scope": "/subscriptions/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        },
+        {
+          "role_name": "Owner",
+          "role_id": "8e3af657-a8ff-443c-a75c-2fe8c4bcb635",
+          "principal_name": "ada@contoso.com",
+          "principal_id": "u1",
+          "principal_type": "user",
+          "scope": "/subscriptions/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        },
+        {
+          "role_name": "Reader",
+          "role_id": "acdd72a7-3385-48ef-bd42-f606fba81ae7",
+          "principal_name": "Backup agent",
+          "principal_id": "sp2",
+          "principal_type": "service_principal",
+          "scope": "/subscriptions/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        },
+        {
+          "role_name": "Reader",
+          "role_id": "acdd72a7-3385-48ef-bd42-f606fba81ae7",
+          "principal_name": "alan@contoso.com",
+          "principal_id": "u4",
+          "principal_type": "user",
+          "scope": "/subscriptions/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        },
+        {
+          "role_name": "Reader",
+          "role_id": "acdd72a7-3385-48ef-bd42-f606fba81ae7",
+          "principal_name": "grace@contoso.com",
+          "principal_id": "u2",
+          "principal_type": "user",
+          "scope": "/subscriptions/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        },
+        {
+          "role_name": "User Access Administrator",
+          "role_id": "18d7d88d-d35e-4fb5-a5c3-7773c20a72d9",
+          "principal_name": null,
+          "principal_id": "u9",
+          "principal_type": "user",
+          "scope": "/subscriptions/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        }
+      ]
     }
   ],
   "diagnostics": {

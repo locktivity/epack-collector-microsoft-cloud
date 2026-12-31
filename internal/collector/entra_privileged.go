@@ -19,9 +19,11 @@ type privilegedSources struct {
 	signInMiss        *missing
 	registrations     []microsoft.UserRegistrationDetail
 	registrationsMiss *missing
+	schedules         []microsoft.UnifiedRoleEligibilitySchedule
+	schedulesMiss     *missing
 }
 
-func (c *Collector) collectPrivilegedAccess(ctx context.Context, diagnostics *Diagnostics, in privilegedSources) *PrivilegedAccess {
+func (c *Collector) collectPrivilegedAccess(in privilegedSources) *PrivilegedAccess {
 	assignments, roles := in.roles.assignments, in.definitions
 	if why := firstMissing(in.roles.miss, in.definitionsMiss, in.usersMiss); why != nil {
 		c.gaps.leaveOut(entraPath, why, "/privileged_access")
@@ -139,22 +141,21 @@ func (c *Collector) collectPrivilegedAccess(ctx context.Context, diagnostics *Di
 		c.gaps.leaveOut(entraPath, why, "/privileged_access/inactive_privileged_users_count")
 	}
 
-	schedules, schedulesMiss := c.roleEligibilitySchedules(ctx, diagnostics)
-	if schedulesMiss == nil {
-		eligibleCount, eligibleUnclassified := privilegedEligibilityScheduleCount(schedules, roles)
+	if in.schedulesMiss == nil {
+		eligibleCount, eligibleUnclassified := privilegedEligibilityScheduleCount(in.schedules, roles)
 		if why := firstMissing(assignmentsUnclassified, eligibleUnclassified); why == nil {
 			out.PIMEligiblePct = PercentInt(eligibleCount, eligibleCount+privilegedAssignmentCount)
 			out.StandingAssignmentCount = intPtr(privilegedAssignmentCount)
 		} else {
 			c.gaps.leaveOut(entraPath, why, "/privileged_access/pim_eligible_pct", "/privileged_access/standing_assignment_count")
 		}
-		standing := standingPrivilegedUsers(rolesByUser, schedules, roles)
+		standing := standingPrivilegedUsers(rolesByUser, in.schedules, roles)
 		if membersUnread == nil {
 			out.standingPrivilegedUsersCount = intPtr(standing)
 		}
 		out.standingPrivilegedUsersPresent = presentAtLeast(standing, membersUnread)
 	}
-	c.gaps.leaveOut(entraPath, schedulesMiss, "/privileged_access/pim_eligible_pct", "/privileged_access/standing_assignment_count")
+	c.gaps.leaveOut(entraPath, in.schedulesMiss, "/privileged_access/pim_eligible_pct", "/privileged_access/standing_assignment_count")
 	return out
 }
 
@@ -230,18 +231,18 @@ func onlyReads(definition microsoft.UnifiedRoleDefinition) bool {
 	return true
 }
 
-func (c *Collector) roleDefinitions(ctx context.Context, diagnostics *Diagnostics) (privilegedRoles, *missing) {
+func (c *Collector) roleDefinitions(ctx context.Context, diagnostics *Diagnostics) (directoryRoles, *missing) {
 	definitions, err := c.graph.RoleDefinitions(ctx)
 	switch {
 	case err == nil:
-		return classifyRoles(definitions), nil
+		return newDirectoryRoles(definitions), nil
 	case permissionDenied(err):
 		diagnostics.Warn("graph permission RoleManagement.Read.Directory not granted, privileged access skipped")
 		diagnostics.MarkCapabilityUnavailable("privileged_access")
 	default:
 		diagnostics.warnNotCollected("Entra role definitions", err)
 	}
-	return nil, failed(err)
+	return directoryRoles{}, failed(err)
 }
 
 // groupRoleMembersUnread is the detail of the gap on the values over
