@@ -23,13 +23,13 @@ What the collector reads of the Microsoft API, and what it leaves out, checked a
 |---|---|
 | In the descriptions | 19832 |
 | Read operations in scope | 10346 |
-| Called by the collector | 33 |
-| Not collected | 3648, in 29 items |
+| Called by the collector | 34 |
+| Not collected | 3647, in 29 items |
 | Left out as irrelevant | 6666 |
 
 ## What the collector reads
 
-- **Microsoft.Authorization:** `PolicyAssignments_List` (GET /subscriptions/{subscriptionId}/providers/Microsoft.Authorization/policyAssignments); `RoleAssignments_ListForSubscription` (GET /subscriptions/{subscriptionId}/providers/Microsoft.Authorization/roleAssignments)
+- **Microsoft.Authorization:** `PolicyAssignments_List` (GET /subscriptions/{subscriptionId}/providers/Microsoft.Authorization/policyAssignments); `RoleAssignments_ListForSubscription` (GET /subscriptions/{subscriptionId}/providers/Microsoft.Authorization/roleAssignments); `RoleDefinitions_Get` (GET /{scope}/providers/Microsoft.Authorization/roleDefinitions/{roleDefinitionId})
 - **Microsoft.Compute:** `VirtualMachines_ListAll` (GET /subscriptions/{subscriptionId}/providers/Microsoft.Compute/virtualMachines)
 - **Microsoft.Insights:** `SubscriptionDiagnosticSettings_List` (GET /subscriptions/{subscriptionId}/providers/Microsoft.Insights/diagnosticSettings); `DiagnosticSettings_List` (GET /{resourceUri}/providers/Microsoft.Insights/diagnosticSettings)
 - **Microsoft.KeyVault:** `Vaults_ListBySubscription` (GET /subscriptions/{subscriptionId}/providers/Microsoft.KeyVault/vaults)
@@ -3793,7 +3793,6 @@ The list of role definitions, deny assignments, classic administrators, the perm
 - `RoleAssignments_ListForScope` (GET /{scope}/providers/Microsoft.Authorization/roleAssignments)
 - `RoleAssignments_Get` (GET /{scope}/providers/Microsoft.Authorization/roleAssignments/{roleAssignmentName})
 - `RoleDefinitions_List` (GET /{scope}/providers/Microsoft.Authorization/roleDefinitions)
-- `RoleDefinitions_Get` (GET /{scope}/providers/Microsoft.Authorization/roleDefinitions/{roleDefinitionId})
 
 ### Policy definitions and assignments at other scopes
 

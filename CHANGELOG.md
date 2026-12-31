@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.14
 
 - The collector is built on epack v0.14.3.
 - From the `audit` level, the Entra artifact lists the tenant's users in `directory_users`, with their sign-in name, account status, user type and MFA registration. `role_assignments` lists the Entra roles that users, groups and service principals have, and `eligible_role_assignments` the ones they can activate in Privileged Identity Management.
